@@ -217,6 +217,7 @@ export default function Dashboard() {
           {label:'Plati',icon:'plati',href:'/dashboard/plati'},
           {label:'Rapoarte',icon:'rapoarte',href:'/dashboard/rapoarte'},
           {label:'Setari',icon:'setari',href:'/dashboard/setari'},
+          ...(profile?.rol === 'administrator' ? [{label:'Contoarele mele',icon:'fulger',href:'/dashboard/utilitati'}] : []),
         ].map(tab => (
           <a key={tab.href} href={tab.href} style={{
             display:'flex',alignItems:'center',gap:5,padding:'11px 14px',fontSize:12,fontWeight:500,

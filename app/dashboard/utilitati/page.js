@@ -1,0 +1,383 @@
+'use client'
+import { useEffect, useMemo, useState } from 'react'
+import { createClient } from '@/lib/supabase'
+import Icon from '@/lib/Icon'
+import { TIPURI, fmtNr, fmtData, intervale, consumPeLuni } from '@/lib/utilitati'
+
+const LUNI = ['ian', 'feb', 'mar', 'apr', 'mai', 'iun', 'iul', 'aug', 'sep', 'oct', 'noi', 'dec']
+const azi = () => new Date().toISOString().slice(0, 10)
+
+const card = { background: 'var(--card)', borderRadius: 'var(--r)', padding: 16 }
+const lbl = { display: 'block', fontSize: 12, color: 'var(--text2)', marginBottom: 5 }
+const inp = { width: '100%', padding: '11px 14px', border: '1px solid rgba(11,37,69,0.1)', background: 'var(--glass)', borderRadius: 999, fontSize: 15, color: 'var(--text)', outline: 'none' }
+const pill = (activ) => ({ padding: '8px 14px', borderRadius: 999, border: '1px solid rgba(255,255,255,0.8)', background: activ ? 'var(--btn)' : 'rgba(255,255,255,0.6)', color: activ ? '#fff' : 'var(--text2)', fontSize: 13, cursor: 'pointer', whiteSpace: 'nowrap' })
+
+export default function Utilitati() {
+  const supabase = createClient()
+  const [user, setUser] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [contoare, setContoare] = useState([])
+  const [citiri, setCitiri] = useState([])
+  const [facturi, setFacturi] = useState([])
+  const [selId, setSelId] = useState(null)
+  const [tab, setTab] = useState('citiri')
+  const [modal, setModal] = useState(null) // 'contor' | 'citire' | 'factura'
+  const [form, setForm] = useState({})
+  const [fisier, setFisier] = useState(null)
+  const [saving, setSaving] = useState(false)
+  const [msg, setMsg] = useState({ text: '', tip: 'error' })
+
+  useEffect(() => { load() }, [])
+
+  async function load() {
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) { window.location.href = '/login'; return }
+    setUser(user)
+    const [c, ci, f] = await Promise.all([
+      supabase.from('contoare_personale').select('*').order('creat_la'),
+      supabase.from('contoare_citiri').select('*').order('data', { ascending: false }),
+      supabase.from('contoare_facturi').select('*').order('data_factura', { ascending: false }),
+    ])
+    setContoare(c.data || []); setCitiri(ci.data || []); setFacturi(f.data || [])
+    setSelId(s => s ?? c.data?.[0]?.id ?? null)
+    setLoading(false)
+  }
+
+  const contor = contoare.find(c => c.id === selId)
+  const citiriC = useMemo(() => citiri.filter(x => x.contor_id === selId), [citiri, selId])
+  const facturiC = useMemo(() => facturi.filter(x => x.contor_id === selId), [facturi, selId])
+  const iv = useMemo(() => intervale(citiriC), [citiriC])
+  const ivDupaCitire = useMemo(() => Object.fromEntries(iv.map(i => [i.citire.id, i])), [iv])
+
+  function deschide(tipModal, init = {}) { setForm(init); setFisier(null); setMsg({ text: '', tip: 'error' }); setModal(tipModal) }
+
+  async function incarcaFisier(prefix) {
+    if (!fisier) return null
+    const ext = (fisier.name.split('.').pop() || 'jpg').toLowerCase()
+    const cale = `${user.id}/${prefix}/${Date.now()}.${ext}`
+    const { error } = await supabase.storage.from('personal').upload(cale, fisier, { contentType: fisier.type || undefined })
+    if (error) throw error
+    return cale
+  }
+
+  function trimiteInDrive(tip, id) {
+    fetch('/api/drive-personal', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tip, id }) }).catch(() => {})
+  }
+
+  async function salveaza() {
+    setSaving(true); setMsg({ text: '', tip: 'error' })
+    try {
+      if (modal === 'contor') {
+        if (!form.nume?.trim()) throw new Error('Pune un nume contorului (ex: Gaz casa).')
+        const rand = { tip: form.tip || 'gaz', nume: form.nume.trim(), locatie: form.locatie || null, unitate: form.unitate || TIPURI[form.tip || 'gaz'].unitate, furnizor: form.furnizor || null, cod_client: form.cod_client || null, serie_contor: form.serie_contor || null }
+        const q = form.id ? supabase.from('contoare_personale').update(rand).eq('id', form.id).select().single() : supabase.from('contoare_personale').insert(rand).select().single()
+        const { data, error } = await q
+        if (error) throw error
+        setSelId(data.id)
+      }
+      if (modal === 'citire') {
+        const v = parseFloat(String(form.index_valoare ?? '').replace(',', '.'))
+        if (isNaN(v)) throw new Error('Introdu indexul contorului.')
+        const poza_path = await incarcaFisier(`contor-${selId}/citiri`)
+        const rand = { contor_id: selId, data: form.data || azi(), index_valoare: v, nota: form.nota || null, ...(poza_path ? { poza_path } : {}) }
+        const q = form.id ? supabase.from('contoare_citiri').update(rand).eq('id', form.id).select().single() : supabase.from('contoare_citiri').insert(rand).select().single()
+        const { data, error } = await q
+        if (error) throw error
+        if (poza_path) trimiteInDrive('citire', data.id)
+      }
+      if (modal === 'factura') {
+        const val = parseFloat(String(form.valoare ?? '').replace(',', '.'))
+        if (isNaN(val)) throw new Error('Introdu valoarea facturii.')
+        const num = x => { const n = parseFloat(String(x ?? '').replace(',', '.')); return isNaN(n) ? null : n }
+        const fisier_path = await incarcaFisier(`contor-${selId}/facturi`)
+        const rand = { contor_id: selId, nr_factura: form.nr_factura || null, data_factura: form.data_factura || azi(), perioada_start: form.perioada_start || null, perioada_end: form.perioada_end || null, consum: num(form.consum), valoare: val, scadenta: form.scadenta || null, platita_la: form.platita_la || null, nota: form.nota || null, ...(fisier_path ? { fisier_path } : {}) }
+        const q = form.id ? supabase.from('contoare_facturi').update(rand).eq('id', form.id).select().single() : supabase.from('contoare_facturi').insert(rand).select().single()
+        const { data, error } = await q
+        if (error) throw error
+        if (fisier_path) trimiteInDrive('factura', data.id)
+      }
+      setModal(null)
+      await load()
+    } catch (err) { setMsg({ text: err.message || String(err), tip: 'error' }) }
+    setSaving(false)
+  }
+
+  async function sterge(tabel, rand) {
+    if (!window.confirm('Stergi definitiv aceasta inregistrare? Copia din Drive ramane.')) return
+    const cale = rand.poza_path || rand.fisier_path
+    const { error } = await supabase.from(tabel).delete().eq('id', rand.id)
+    if (!error && cale) await supabase.storage.from('personal').remove([cale])
+    if (tabel === 'contoare_personale') setSelId(null)
+    await load()
+  }
+
+  async function marcheazaPlatita(f) {
+    await supabase.from('contoare_facturi').update({ platita_la: azi() }).eq('id', f.id)
+    await load()
+  }
+
+  async function deschideFisier(cale) {
+    const w = window.open('', '_blank')
+    const { data } = await supabase.storage.from('personal').createSignedUrl(cale, 600)
+    if (data?.signedUrl) { if (w) w.location.href = data.signedUrl; else window.location.href = data.signedUrl } else if (w) w.close()
+  }
+
+  if (loading) return (
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--t2)' }}>
+      <Icon name="fulger" size={44} stroke={1.3} />
+    </div>
+  )
+
+  const info = contor ? TIPURI[contor.tip] || TIPURI.altul : null
+  const um = contor?.unitate || ''
+  const ultima = citiriC[0]
+  const ivUltim = ultima ? ivDupaCitire[ultima.id] : null
+  const neplatite = facturiC.filter(f => !f.platita_la)
+  const anCurent = new Date().getFullYear()
+  const totalAn = facturiC.filter(f => String(f.data_factura).startsWith(String(anCurent))).reduce((t, f) => t + Number(f.valoare || 0), 0)
+
+  return (
+    <div style={{ minHeight: '100vh', background: 'transparent', paddingBottom: 110 }}>
+      <div style={{ background: 'var(--hdr)', padding: '16px 18px', display: 'flex', alignItems: 'center', gap: 12 }}>
+        <a href="/dashboard" style={{ color: '#fff', textDecoration: 'none', fontSize: 26, lineHeight: 1 }}>‹</a>
+        <div style={{ flex: 1 }}>
+          <div style={{ color: '#fff', fontSize: 18 }}>Contoarele mele</div>
+          <div style={{ color: 'rgba(255,255,255,0.65)', fontSize: 12 }}>gaz, electricitate și altele · doar tu le vezi</div>
+        </div>
+        <button onClick={() => deschide('contor', { tip: 'gaz', unitate: 'mc' })} style={{ padding: '8px 14px', background: 'rgba(255,255,255,0.16)', border: '1px solid rgba(255,255,255,0.3)', color: '#fff', fontSize: 13, cursor: 'pointer' }}>+ Contor</button>
+      </div>
+
+      <div style={{ padding: '16px 14px', display: 'flex', flexDirection: 'column', gap: 12, maxWidth: 900, margin: '0 auto' }}>
+        {contoare.length === 0 ? (
+          <div style={{ ...card, textAlign: 'center', padding: '28px 18px' }}>
+            <div style={{ display: 'flex', justifyContent: 'center', gap: 10, color: 'var(--t2)', marginBottom: 10 }}><Icon name="flacara" size={30} /><Icon name="fulger" size={30} /></div>
+            <div style={{ fontSize: 18, marginBottom: 6 }}>Adaugă primul contor</div>
+            <div style={{ fontSize: 13, color: 'var(--text2)', marginBottom: 16 }}>De exemplu „Gaz casă” sau „Curent casă”. Apoi introduci citirile și facturile, cu poză sau PDF.</div>
+            <button className="btn-cta" onClick={() => deschide('contor', { tip: 'gaz', unitate: 'mc' })} style={{ margin: '0 auto', background: 'var(--btn)', color: '#fff', cursor: 'pointer' }}>Adaugă contor</button>
+          </div>
+        ) : (
+          <>
+            {/* selector contoare */}
+            <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 2 }}>
+              {contoare.map(c => {
+                const t = TIPURI[c.tip] || TIPURI.altul
+                const a = c.id === selId
+                return (
+                  <button key={c.id} onClick={() => { setSelId(c.id); setTab('citiri') }} style={{ ...pill(a), display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <span style={{ color: a ? '#fff' : t.culoare, display: 'flex' }}><Icon name={t.icon} size={16} /></span>{c.nume}
+                  </button>
+                )
+              })}
+            </div>
+
+            {contor && (
+              <>
+                {/* rezumat */}
+                <div style={{ ...card, display: 'flex', gap: 14, alignItems: 'center' }}>
+                  <span style={{ width: 52, height: 52, borderRadius: '50%', background: info.culoare, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Icon name={info.icon} size={24} /></span>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 18 }}>{contor.nume}</div>
+                    <div style={{ fontSize: 12, color: 'var(--text3)' }}>{[info.nume, contor.locatie, contor.furnizor, contor.cod_client && `cod client ${contor.cod_client}`, contor.serie_contor && `serie ${contor.serie_contor}`].filter(Boolean).join(' · ')}</div>
+                  </div>
+                  <button onClick={() => deschide('contor', { ...contor })} title="Editează contorul" style={{ width: 38, height: 38, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,0.7)', border: '1px solid rgba(255,255,255,0.8)', color: 'var(--text2)', cursor: 'pointer' }}><Icon name="creion" size={16} /></button>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 10 }}>
+                  <div style={card}>
+                    <div style={{ fontSize: 11, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '.04em' }}>Ultima citire</div>
+                    <div style={{ fontSize: 24, color: 'var(--t1)' }}>{ultima ? fmtNr(ultima.index_valoare, 3) : '-'} <span style={{ fontSize: 13, color: 'var(--text3)' }}>{um}</span></div>
+                    <div style={{ fontSize: 12, color: 'var(--text3)' }}>{ultima ? fmtData(ultima.data) : 'nicio citire încă'}</div>
+                  </div>
+                  <div style={card}>
+                    <div style={{ fontSize: 11, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '.04em' }}>Consum de la citirea anterioară</div>
+                    <div style={{ fontSize: 24, color: 'var(--t1)' }}>{ivUltim ? fmtNr(ivUltim.consum, 2) : '-'} <span style={{ fontSize: 13, color: 'var(--text3)' }}>{um}</span></div>
+                    <div style={{ fontSize: 12, color: 'var(--text3)' }}>{ivUltim ? `${ivUltim.zile} zile · ${fmtNr(ivUltim.pe_zi, 2)} ${um}/zi` : 'ai nevoie de 2 citiri'}</div>
+                  </div>
+                  <div style={card}>
+                    <div style={{ fontSize: 11, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '.04em' }}>Facturi {anCurent}</div>
+                    <div style={{ fontSize: 24, color: 'var(--t1)' }}>{fmtNr(totalAn)} <span style={{ fontSize: 13, color: 'var(--text3)' }}>lei</span></div>
+                    <div style={{ fontSize: 12, color: neplatite.length ? '#c2410c' : 'var(--text3)' }}>{neplatite.length ? `${neplatite.length} neplătit${neplatite.length === 1 ? 'ă' : 'e'}` : 'toate plătite'}</div>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button className="btn-cta" onClick={() => deschide('citire', { data: azi() })} style={{ flex: 1, background: 'var(--btn)', color: '#fff', cursor: 'pointer' }}>Citire nouă</button>
+                  <button className="btn-cta" onClick={() => deschide('factura', { data_factura: azi() })} style={{ flex: 1, background: 'var(--btn)', color: '#fff', cursor: 'pointer' }}>Factură nouă</button>
+                </div>
+
+                <div style={{ display: 'flex', gap: 8 }}>
+                  {[['citiri', 'Citiri'], ['facturi', 'Facturi'], ['grafic', 'Grafic']].map(([k, n]) => <button key={k} onClick={() => setTab(k)} style={pill(tab === k)}>{n}</button>)}
+                </div>
+
+                {tab === 'citiri' && (
+                  <div style={card}>
+                    {citiriC.length === 0 ? <div style={{ fontSize: 13, color: 'var(--text3)' }}>Nicio citire. Apasă „Citire nouă”.</div> : (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                        {citiriC.map(c => {
+                          const i = ivDupaCitire[c.id]
+                          return (
+                            <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', background: 'var(--bg)', borderRadius: 18 }}>
+                              <div style={{ width: 82, flexShrink: 0 }}>
+                                <div style={{ fontSize: 13 }}>{fmtData(c.data)}</div>
+                                {c.drive_file_id && <div style={{ fontSize: 10, color: 'var(--t2)' }}>în Drive</div>}
+                              </div>
+                              <div style={{ flex: 1, minWidth: 0 }}>
+                                <div style={{ fontSize: 15 }}>{fmtNr(c.index_valoare, 3)} <span style={{ fontSize: 12, color: 'var(--text3)' }}>{um}</span></div>
+                                <div style={{ fontSize: 12, color: i && i.consum < 0 ? '#b91c1c' : 'var(--text3)' }}>{i ? `${i.consum >= 0 ? '+' : ''}${fmtNr(i.consum, 2)} ${um} în ${i.zile} zile` : 'prima citire'}{c.nota ? ` · ${c.nota}` : ''}</div>
+                              </div>
+                              {c.poza_path && <button onClick={() => deschideFisier(c.poza_path)} title="Vezi poza" style={{ width: 34, height: 34, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#fff', border: 'none', color: 'var(--t1)', cursor: 'pointer' }}><Icon name="poza" size={15} /></button>}
+                              <button onClick={() => deschide('citire', { ...c })} title="Editează" style={{ width: 34, height: 34, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,0.6)', border: 'none', color: 'var(--text2)', cursor: 'pointer' }}><Icon name="creion" size={15} /></button>
+                            </div>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {tab === 'facturi' && (
+                  <div style={card}>
+                    {facturiC.length === 0 ? <div style={{ fontSize: 13, color: 'var(--text3)' }}>Nicio factură. Apasă „Factură nouă”.</div> : (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                        {facturiC.map(f => (
+                          <div key={f.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', background: 'var(--bg)', borderRadius: 18 }}>
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                              <div style={{ fontSize: 15 }}>{fmtNr(f.valoare)} lei <span style={{ fontSize: 12, color: 'var(--text3)' }}>{f.consum != null ? `· ${fmtNr(f.consum, 2)} ${um}` : ''}</span></div>
+                              <div style={{ fontSize: 12, color: 'var(--text3)' }}>
+                                {fmtData(f.data_factura)}{f.nr_factura ? ` · nr. ${f.nr_factura}` : ''}{f.perioada_start ? ` · ${fmtData(f.perioada_start)}–${fmtData(f.perioada_end)}` : ''}
+                              </div>
+                              <div style={{ fontSize: 12, color: f.platita_la ? 'var(--t2)' : '#c2410c' }}>
+                                {f.platita_la ? `plătită ${fmtData(f.platita_la)}` : `neplătită${f.scadenta ? ` · scadentă ${fmtData(f.scadenta)}` : ''}`}{f.drive_file_id ? ' · în Drive' : ''}
+                              </div>
+                            </div>
+                            {!f.platita_la && <button onClick={() => marcheazaPlatita(f)} style={{ padding: '7px 12px', background: '#fff', border: 'none', color: 'var(--t1)', fontSize: 12, cursor: 'pointer' }}>Plătită azi</button>}
+                            {f.fisier_path && <button onClick={() => deschideFisier(f.fisier_path)} title="Vezi factura" style={{ width: 34, height: 34, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#fff', border: 'none', color: 'var(--t1)', cursor: 'pointer' }}><Icon name="facturi" size={15} /></button>}
+                            <button onClick={() => deschide('factura', { ...f })} title="Editează" style={{ width: 34, height: 34, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,0.6)', border: 'none', color: 'var(--text2)', cursor: 'pointer' }}><Icon name="creion" size={15} /></button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {tab === 'grafic' && <Grafice citiri={citiriC} facturi={facturiC} um={um} culoare={info.culoare} />}
+              </>
+            )}
+          </>
+        )}
+      </div>
+
+      {modal && (
+        <div onClick={() => !saving && setModal(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(11,37,69,0.35)', zIndex: 200, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
+          <div onClick={e => e.stopPropagation()} style={{ background: 'var(--sheet)', width: '100%', maxWidth: 560, borderRadius: '28px 28px 0 0', padding: '20px 18px 34px', maxHeight: '90vh', overflowY: 'auto' }}>
+            <div style={{ fontSize: 20, marginBottom: 14 }}>
+              {modal === 'contor' ? (form.id ? 'Editează contorul' : 'Contor nou') : modal === 'citire' ? (form.id ? 'Editează citirea' : `Citire nouă · ${contor?.nume}`) : (form.id ? 'Editează factura' : `Factură nouă · ${contor?.nume}`)}
+            </div>
+
+            {modal === 'contor' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {Object.entries(TIPURI).map(([k, t]) => <button key={k} onClick={() => setForm({ ...form, tip: k, unitate: t.unitate || form.unitate })} style={{ ...pill((form.tip || 'gaz') === k), display: 'flex', gap: 6, alignItems: 'center' }}><Icon name={t.icon} size={15} />{t.nume}</button>)}
+                </div>
+                <div><label style={lbl}>Nume</label><input style={inp} value={form.nume || ''} onChange={e => setForm({ ...form, nume: e.target.value })} placeholder="ex: Gaz casă" /></div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 110px', gap: 10 }}>
+                  <div><label style={lbl}>Locație (opțional)</label><input style={inp} value={form.locatie || ''} onChange={e => setForm({ ...form, locatie: e.target.value })} placeholder="ex: casa, birou" /></div>
+                  <div><label style={lbl}>Unitate</label><input style={inp} value={form.unitate || ''} onChange={e => setForm({ ...form, unitate: e.target.value })} placeholder="mc / kWh" /></div>
+                </div>
+                <div><label style={lbl}>Furnizor (opțional)</label><input style={inp} value={form.furnizor || ''} onChange={e => setForm({ ...form, furnizor: e.target.value })} placeholder="ex: Engie, Electrica, Hidroelectrica" /></div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                  <div><label style={lbl}>Cod client / loc consum</label><input style={inp} value={form.cod_client || ''} onChange={e => setForm({ ...form, cod_client: e.target.value })} /></div>
+                  <div><label style={lbl}>Serie contor</label><input style={inp} value={form.serie_contor || ''} onChange={e => setForm({ ...form, serie_contor: e.target.value })} /></div>
+                </div>
+              </div>
+            )}
+
+            {modal === 'citire' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                  <div><label style={lbl}>Data citirii</label><input type="date" style={inp} value={form.data || ''} onChange={e => setForm({ ...form, data: e.target.value })} /></div>
+                  <div><label style={lbl}>Index ({um})</label><input inputMode="decimal" style={inp} value={form.index_valoare ?? ''} onChange={e => setForm({ ...form, index_valoare: e.target.value })} placeholder={ultima ? `ultima: ${fmtNr(ultima.index_valoare, 3)}` : 'ex: 1234,567'} /></div>
+                </div>
+                <div><label style={lbl}>Poza contorului {form.poza_path ? '(ai deja una; alege alta ca s-o înlocuiești)' : ''}</label><input type="file" accept="image/*" onChange={e => setFisier(e.target.files?.[0] || null)} style={{ ...inp, padding: '10px 14px' }} /></div>
+                <div><label style={lbl}>Notă (opțional)</label><input style={inp} value={form.nota || ''} onChange={e => setForm({ ...form, nota: e.target.value })} placeholder="ex: autocitire trimisă la furnizor" /></div>
+              </div>
+            )}
+
+            {modal === 'factura' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                  <div><label style={lbl}>Valoare (lei)</label><input inputMode="decimal" style={inp} value={form.valoare ?? ''} onChange={e => setForm({ ...form, valoare: e.target.value })} /></div>
+                  <div><label style={lbl}>Consum facturat ({um})</label><input inputMode="decimal" style={inp} value={form.consum ?? ''} onChange={e => setForm({ ...form, consum: e.target.value })} /></div>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                  <div><label style={lbl}>Nr. factură</label><input style={inp} value={form.nr_factura || ''} onChange={e => setForm({ ...form, nr_factura: e.target.value })} /></div>
+                  <div><label style={lbl}>Data facturii</label><input type="date" style={inp} value={form.data_factura || ''} onChange={e => setForm({ ...form, data_factura: e.target.value })} /></div>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                  <div><label style={lbl}>Perioada de la</label><input type="date" style={inp} value={form.perioada_start || ''} onChange={e => setForm({ ...form, perioada_start: e.target.value })} /></div>
+                  <div><label style={lbl}>până la</label><input type="date" style={inp} value={form.perioada_end || ''} onChange={e => setForm({ ...form, perioada_end: e.target.value })} /></div>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                  <div><label style={lbl}>Scadență</label><input type="date" style={inp} value={form.scadenta || ''} onChange={e => setForm({ ...form, scadenta: e.target.value })} /></div>
+                  <div><label style={lbl}>Plătită la (gol = neplătită)</label><input type="date" style={inp} value={form.platita_la || ''} onChange={e => setForm({ ...form, platita_la: e.target.value })} /></div>
+                </div>
+                <div><label style={lbl}>Factura (PDF sau poză) {form.fisier_path ? '(ai deja una; alege alta ca s-o înlocuiești)' : ''}</label><input type="file" accept="application/pdf,image/*" onChange={e => setFisier(e.target.files?.[0] || null)} style={{ ...inp, padding: '10px 14px' }} /></div>
+                <div><label style={lbl}>Notă (opțional)</label><input style={inp} value={form.nota || ''} onChange={e => setForm({ ...form, nota: e.target.value })} /></div>
+              </div>
+            )}
+
+            {msg.text && <div style={{ marginTop: 12, padding: '10px 12px', borderRadius: 14, fontSize: 13, background: 'var(--err-bg)', color: '#b91c1c' }}>{msg.text}</div>}
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.4fr', gap: 10, marginTop: 18 }}>
+              <button onClick={() => setModal(null)} disabled={saving} style={{ padding: 12, background: 'rgba(255,255,255,0.7)', border: '1px solid rgba(11,37,69,0.15)', color: 'var(--text2)', fontSize: 14, cursor: 'pointer' }}>Anulează</button>
+              <button className="btn-cta" onClick={salveaza} disabled={saving} style={{ background: 'var(--btn)', color: '#fff', cursor: 'pointer' }}>{saving ? 'Se salvează...' : 'Salvează'}</button>
+            </div>
+            {form.id && (
+              <button onClick={() => { setModal(null); sterge(modal === 'contor' ? 'contoare_personale' : modal === 'citire' ? 'contoare_citiri' : 'contoare_facturi', form) }} style={{ marginTop: 14, width: '100%', padding: 10, background: 'transparent', border: 'none', color: '#b91c1c', fontSize: 13, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                <Icon name="cos" size={15} /> Șterge {modal === 'contor' ? 'contorul cu toate citirile și facturile lui' : modal === 'citire' ? 'citirea' : 'factura'}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function Grafice({ citiri, facturi, um, culoare }) {
+  const peLuni = consumPeLuni(citiri)
+  const facturiLuna = {}
+  facturi.forEach(f => { const k = String(f.data_factura).slice(0, 7); facturiLuna[k] = (facturiLuna[k] || 0) + Number(f.valoare || 0) })
+  const toate = [...new Set([...Object.keys(peLuni), ...Object.keys(facturiLuna)])].sort().slice(-12)
+
+  if (toate.length === 0) return <div style={card}><div style={{ fontSize: 13, color: 'var(--text3)' }}>Graficul apare după cel puțin două citiri sau o factură.</div></div>
+
+  const Bare = ({ titlu, date, unit, col, zec }) => {
+    const max = Math.max(...toate.map(k => date[k] || 0), 0.001)
+    return (
+      <div style={card}>
+        <div style={{ fontSize: 14, marginBottom: 12 }}>{titlu}</div>
+        <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height: 150 }}>
+          {toate.map(k => {
+            const v = date[k] || 0
+            return (
+              <div key={k} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', height: '100%', minWidth: 0 }}>
+                <div style={{ fontSize: 10, color: 'var(--text2)', marginBottom: 3, whiteSpace: 'nowrap' }}>{v ? fmtNr(v, zec) : ''}</div>
+                <div style={{ width: '100%', maxWidth: 34, height: `${(v / max) * 110}px`, minHeight: v ? 3 : 0, background: col, borderRadius: '8px 8px 3px 3px' }} />
+                <div style={{ fontSize: 10, color: 'var(--text3)', marginTop: 5 }}>{LUNI[Number(k.slice(5, 7)) - 1]}</div>
+              </div>
+            )
+          })}
+        </div>
+        <div style={{ fontSize: 11, color: 'var(--text3)', marginTop: 8 }}>{unit}</div>
+      </div>
+    )
+  }
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <Bare titlu="Consum pe luni (din citiri)" date={peLuni} unit={`${um} · estimat: consumul dintre două citiri e împărțit pe zile`} col={culoare} zec={1} />
+      <Bare titlu="Facturi pe luni" date={facturiLuna} unit="lei, după data facturii" col="var(--btn)" zec={0} />
+    </div>
+  )
+}

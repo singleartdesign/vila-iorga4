@@ -207,6 +207,17 @@ export default function Setari() {
           </button>
         </div>
 
+        {profile?.rol === 'administrator' && (
+          <a href="/dashboard/utilitati" style={{background:'var(--card)',borderRadius:'var(--r)',padding:'16px',display:'flex',alignItems:'center',gap:14,textDecoration:'none',color:'var(--text)'}}>
+            <span style={{width:44,height:44,borderRadius:'50%',background:'#e08a3c',color:'#fff',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0}}><Icon name="fulger" size={20} /></span>
+            <span style={{flex:1,minWidth:0}}>
+              <span style={{display:'block',fontSize:14}}>Contoarele mele</span>
+              <span style={{display:'block',fontSize:12,color:'var(--text3)'}}>gaz, electricitate: citiri, facturi, grafice · doar tu le vezi</span>
+            </span>
+            <span style={{fontSize:22,color:'var(--text3)'}}>›</span>
+          </a>
+        )}
+
         {/* NOUTATI */}
         <a href="/noutati" style={{background:'var(--card)',borderRadius:'var(--r)',padding:'16px',display:'flex',alignItems:'center',gap:14,textDecoration:'none',color:'var(--text)'}}>
           <span style={{width:44,height:44,borderRadius:'50%',background:'var(--btn)',color:'#fff',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0}}><Icon name="info" size={20} /></span>
