@@ -108,6 +108,10 @@ textarea { border-radius: 22px !important; }
 .btn-cta:disabled { opacity: .6; }
 button:active { transform: scale(0.97); }
 
+/* indicator de incarcare */
+.rotire { animation: rotire .8s linear infinite; }
+@keyframes rotire { to { transform: rotate(360deg); } }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

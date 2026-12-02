@@ -41,8 +41,12 @@ export async function POST(request) {
     redirect: 'follow',
   })
   let rez
-  try { rez = await r.json() } catch { rez = { ok: false, error: 'raspuns invalid de la Google' } }
+  try { rez = await r.json() } catch { rez = { ok: false, error: `raspuns invalid de la Google (HTTP ${r.status})` } }
+  if (!rez.ok) console.error('drive-upload esuat', { luna_id, apartament_id, marime: buf.length, eroare: rez.error })
 
+  if (rez.ok && rez.fileId) {
+    await supabase.from('citiri').update({ drive_file_id: rez.fileId, drive_salvat_la: new Date().toISOString() }).eq('luna_id', luna_id).eq('apartament_id', apartament_id)
+  }
   if (rez.ok && rez.folderId && !c.luni_facturare.drive_folder_id) {
     await supabase.from('luni_facturare').update({ drive_folder_id: rez.folderId }).eq('id', luna_id) // reuseste doar pentru admin
   }

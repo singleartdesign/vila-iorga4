@@ -31,6 +31,7 @@ export default function Facturi() {
   const [citiri, setCitiri] = useState([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [driveProgres, setDriveProgres] = useState(null)
   const [msg, setMsg] = useState('')
   const [msgType, setMsgType] = useState('success')
   const router = useRouter()
@@ -312,21 +313,45 @@ export default function Facturi() {
               {lunaActuala.validata ? <><Icon name="lacat" size={16} style={{display:'inline-block',verticalAlign:'-3px',marginRight:6}} />Luna validata (apasa ca sa deblochezi citirile)</> : <><Icon name="deschis" size={16} style={{display:'inline-block',verticalAlign:'-3px',marginRight:6}} />Valideaza luna (blocheaza citirile proprietarilor)</>}
             </button>
 
-            <button onClick={async () => {
-              const { data: cit } = await supabase.from('citiri').select('apartament_id, poza_path').eq('luna_id', lunaActuala.id)
-              const cuPoza = (cit || []).filter(c => c.poza_path)
-              if (!cuPoza.length) { setMsg('Nu exista poze pentru luna aceasta.'); setMsgType('error'); return }
-              setMsg(`Se trimit ${cuPoza.length} poze in Drive...`); setMsgType('success')
-              let ok = 0, err = ''
-              for (const c of cuPoza) {
-                const r = await fetch('/api/drive-upload', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ luna_id: lunaActuala.id, apartament_id: c.apartament_id }) })
-                const j = await r.json().catch(() => ({}))
-                if (j.ok) ok++; else err = j.error || r.statusText
+            {(() => {
+              const cuPoza = citiri.filter(c => c.poza_path)
+              const salvate = cuPoza.filter(c => c.drive_file_id).length
+              const toate = cuPoza.length > 0 && salvate === cuPoza.length
+              const trimite = async (doarLipsa) => {
+                const lista = cuPoza.filter(c => !doarLipsa || !c.drive_file_id)
+                if (!lista.length) return
+                setDriveProgres({ gata: 0, total: lista.length }); setMsg('')
+                let ok = 0, err = ''
+                for (const c of lista) {
+                  const r = await fetch('/api/drive-upload', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ luna_id: lunaActuala.id, apartament_id: c.apartament_id }) })
+                  const j = await r.json().catch(() => ({}))
+                  if (j.ok) ok++; else err = j.error || r.statusText
+                  setDriveProgres({ gata: ok, total: lista.length })
+                }
+                setDriveProgres(null)
+                if (ok < lista.length) { setMsg(`${ok} din ${lista.length} poze salvate. Eroare: ${err}`); setMsgType('error') }
+                await loadData()
               }
-              setMsg(ok === cuPoza.length ? `Gata: ${ok} poze salvate in Drive.` : `${ok} din ${cuPoza.length} poze salvate. Eroare: ${err}`); setMsgType(ok === cuPoza.length ? 'success' : 'error'); await loadData()
-            }} style={{width:'100%',padding:'11px',marginBottom:10,background:'var(--glass)',border:'1.5px solid var(--border)',borderRadius:12,color:'var(--text2)',fontSize:13,fontWeight:500,cursor:'pointer'}}>
-              <Icon name="folder" size={16} style={{display:'inline-block',verticalAlign:'-3px',marginRight:6}} />Trimite pozele lunii in Drive
-            </button>
+              if (!cuPoza.length) return null
+              if (driveProgres) return (
+                <div style={{width:'100%',padding:'12px 16px',marginBottom:10,borderRadius:999,background:'var(--glass)',border:'1.5px solid var(--border)',color:'var(--text2)',fontSize:13,display:'flex',alignItems:'center',gap:10}}>
+                  <span className="rotire" style={{width:16,height:16,borderRadius:'50%',border:'2px solid var(--t4)',borderTopColor:'var(--t1)',display:'inline-block'}} />
+                  Se salvează în Drive... {driveProgres.gata}/{driveProgres.total}
+                </div>
+              )
+              if (toate) return (
+                <div style={{width:'100%',padding:'11px 16px',marginBottom:10,borderRadius:999,background:'var(--t7)',border:'1px solid var(--t5)',color:'var(--t1)',fontSize:13,display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>
+                  <Icon name="ok" size={16} />Poze salvate în Drive ({salvate}/{cuPoza.length})
+                  {lunaActuala.drive_folder_id && <a href={`https://drive.google.com/drive/folders/${lunaActuala.drive_folder_id}`} target="_blank" rel="noreferrer" style={{marginLeft:'auto',color:'var(--t1)',fontSize:12}}>Deschide folderul</a>}
+                </div>
+              )
+              return (
+                <button onClick={() => trimite(true)} style={{width:'100%',padding:'11px',marginBottom:10,background:'var(--glass)',border:'1.5px solid var(--border)',borderRadius:12,color:'var(--text2)',fontSize:13,fontWeight:500,cursor:'pointer'}}>
+                  <Icon name="folder" size={16} style={{display:'inline-block',verticalAlign:'-3px',marginRight:6}} />
+                  {salvate ? `Trimite în Drive pozele lipsă (${cuPoza.length - salvate} din ${cuPoza.length})` : `Trimite pozele lunii în Drive (${cuPoza.length})`}
+                </button>
+              )
+            })()}
 
             <button className="btn-cta" onClick={salveazaFactura} disabled={saving} style={{
               width:'100%',padding:'13px',
