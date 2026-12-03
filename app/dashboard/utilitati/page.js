@@ -28,6 +28,8 @@ export default function Utilitati() {
   const [msg, setMsg] = useState({ text: '', tip: 'error' })
   const [citescPdf, setCitescPdf] = useState(false)
   const [optiuni, setOptiuni] = useState({ drive: true, citire: true })
+  const [calToken, setCalToken] = useState(null)
+  const [copiat, setCopiat] = useState(false)
 
   useEffect(() => { load() }, [])
 
@@ -35,6 +37,7 @@ export default function Utilitati() {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) { window.location.href = '/login'; return }
     setUser(user)
+    supabase.from('profiles').select('cal_token').eq('id', user.id).single().then(({ data }) => setCalToken(data?.cal_token || null))
     const [c, ci, f] = await Promise.all([
       supabase.from('contoare_personale').select('*').order('creat_la'),
       supabase.from('contoare_citiri').select('*').order('data', { ascending: false }),
@@ -260,6 +263,14 @@ export default function Utilitati() {
                     </div>
                   )
                 })()}
+
+                {calToken && contoare.some(c => c.autocitire_start) && (
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: 12, color: 'var(--text3)', padding: '0 4px' }}>
+                    <a href={`webcal://iorga4.vercel.app/api/calendar?t=${calToken}`} style={{ padding: '7px 13px', borderRadius: 999, background: 'rgba(255,255,255,0.75)', color: 'var(--t1)', textDecoration: 'none', fontSize: 13 }}>Abonează-te în calendarul iPhone</a>
+                    <button onClick={() => { navigator.clipboard?.writeText(`https://iorga4.vercel.app/api/calendar?t=${calToken}`); setCopiat(true); setTimeout(() => setCopiat(false), 2500) }} style={{ padding: '7px 13px', borderRadius: 999, background: 'transparent', border: '1px solid rgba(0,0,0,0.12)', color: 'var(--text2)', fontSize: 13, cursor: 'pointer' }}>{copiat ? 'Copiat' : 'Copiază adresa'}</button>
+                    <span>perioadele de citire, cu alertă, se actualizează singure</span>
+                  </div>
+                )}
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 10 }}>
                   <div style={card}>
