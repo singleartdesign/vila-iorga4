@@ -68,10 +68,19 @@ export default function Facturi() {
     const f = e.target.files?.[0]
     e.target.value = ''
     if (!f) return
+    const fd = new FormData(); fd.append('fisier', f)
+    await proceseazaFactura({ method: 'POST', body: fd })
+  }
+
+  async function iaFacturaDinDrive() {
+    if (!lunaActuala) return
+    await proceseazaFactura({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ luna_id: lunaActuala.id }) })
+  }
+
+  async function proceseazaFactura(cerere) {
     setCitesc(true); setMsg('')
     try {
-      const fd = new FormData(); fd.append('fisier', f)
-      const r = await fetch('/api/factura-apa', { method: 'POST', body: fd })
+      const r = await fetch('/api/factura-apa', cerere)
       const j = await r.json().catch(() => ({ ok: false, error: 'raspuns invalid' }))
       if (!j.ok) { setMsg(j.error || 'Nu am putut citi factura.'); setMsgType('error'); setCitesc(false); return }
       const { data: l } = await supabase.from('luni_facturare').select('*').order('an', { ascending: false }).order('luna', { ascending: false }).limit(60)
@@ -89,7 +98,7 @@ export default function Facturi() {
         valoare_estimata: !!d.valoare_estimata,
       }))
       setFacturaCitita(true)
-      setMsg(`Am citit factura pentru ${luna ? LUNI_NUME[luna.luna] + ' ' + luna.an : 'luna ei'}: ${d.consum_facturat} mc, ${d.valoare_factura} lei. ${j.drive_ok ? 'PDF-ul e salvat si in Drive. ' : 'Nu s-a putut salva in Drive (' + (j.drive_error || '') + '). '}Verifica datele si apasa „Salveaza datele facturii”.`)
+      setMsg(`Am citit factura pentru ${luna ? LUNI_NUME[luna.luna] + ' ' + luna.an : 'luna ei'}: ${d.consum_facturat} mc, ${d.valoare_factura} lei. ${j.din_drive ? 'Am luat-o din Drive (' + j.din_drive + '). ' : j.drive_ok ? 'PDF-ul e salvat si in Drive. ' : 'Nu s-a putut salva in Drive (' + (j.drive_error || '') + '). '}Verifica datele si apasa „Salveaza datele facturii”.`)
       setMsgType(j.drive_ok ? 'success' : 'error')
     } catch (err) { setMsg('Eroare: ' + (err.message || err)); setMsgType('error') }
     setCitesc(false)
@@ -238,6 +247,9 @@ export default function Facturi() {
               </span>
               <input type="file" accept="application/pdf" onChange={incarcaFacturaPdf} disabled={citesc} style={{display:'none'}} />
             </label>
+            <button onClick={iaFacturaDinDrive} disabled={citesc} style={{width:'100%',marginTop:-6,marginBottom:14,padding:'10px 14px',background:'rgba(255,255,255,0.7)',border:'1px solid var(--t5)',color:'var(--t1)',fontSize:13,cursor:citesc?'wait':'pointer',display:'flex',alignItems:'center',justifyContent:'center',gap:8}}>
+              <Icon name="folder" size={16} />sau ia factura din Drive (folderul {(() => { let a = lunaActuala.an, l = lunaActuala.luna + 1; if (l > 12) { l = 1; a++ } return `${String(l).padStart(2,'0')}.${a}` })()})
+            </button>
 
             {(lunaActuala.factura_pdf_path || lunaActuala.factura_drive_id) && (
               <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:12,fontSize:12}}>

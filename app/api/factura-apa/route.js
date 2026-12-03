@@ -17,10 +17,32 @@ export async function POST(request) {
   const { data: prof } = await supabase.from('profiles').select('rol').eq('id', user.id).single()
   if (!['administrator', 'manager'].includes(prof?.rol)) return Response.json({ ok: false, error: 'doar administratorul' }, { status: 403 })
 
-  const fd = await request.formData()
-  const fisier = fd.get('fisier')
-  if (!fisier || typeof fisier === 'string') return Response.json({ ok: false, error: 'lipseste fisierul' }, { status: 400 })
-  const buf = Buffer.from(await fisier.arrayBuffer())
+  const url = process.env.DRIVE_SCRIPT_URL, secret = process.env.DRIVE_SCRIPT_SECRET
+  let buf, dinDrive = null
+  const ct = request.headers.get('content-type') || ''
+  if (ct.includes('application/json')) {
+    // ia factura direct din folderul lunii din Drive
+    const { luna_id } = await request.json()
+    const { data: lc } = await supabase.from('luni_facturare').select('an, luna').eq('id', luna_id).single()
+    if (!lc) return Response.json({ ok: false, error: 'luna inexistenta' }, { status: 404 })
+    if (!url || !secret) return Response.json({ ok: false, error: 'Salvarea in Drive nu e configurata' }, { status: 501 })
+    let fa = lc.an, fl = lc.luna + 1
+    if (fl > 12) { fl = 1; fa++ }
+    const folder = `${String(fl).padStart(2, '0')}.${fa}`
+    let rez
+    try {
+      const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', body: JSON.stringify({ secret, actiune: 'cauta_pdf', an_folder: fa, folder }) })
+      rez = await r.json()
+    } catch (e) { rez = { ok: false, error: String(e) } }
+    if (!rez.ok) return Response.json({ ok: false, error: rez.error === 'secret gresit' ? rez.error : (rez.error || 'Nu am putut citi din Drive') + (rez.error && rez.error.includes('folderul') ? '' : '. Daca scriptul Google nu a fost actualizat, trebuie publicata versiunea noua.') }, { status: 404 })
+    buf = Buffer.from(rez.data, 'base64')
+    dinDrive = { fileId: rez.fileId, nume: rez.nume }
+  } else {
+    const fd = await request.formData()
+    const fisier = fd.get('fisier')
+    if (!fisier || typeof fisier === 'string') return Response.json({ ok: false, error: 'lipseste fisierul' }, { status: 400 })
+    buf = Buffer.from(await fisier.arrayBuffer())
+  }
 
   let date
   try {
@@ -45,9 +67,8 @@ export async function POST(request) {
   const factura_pdf_path = up.error ? null : cale
 
   // salveaza in Drive, in folderul lunii facturii (luna consumului + 1)
-  let drive = { ok: false, error: 'Salvarea in Drive nu e configurata' }
-  const url = process.env.DRIVE_SCRIPT_URL, secret = process.env.DRIVE_SCRIPT_SECRET
-  if (url && secret) {
+  let drive = dinDrive ? { ok: true, fileId: dinDrive.fileId } : { ok: false, error: 'Salvarea in Drive nu e configurata' }
+  if (!dinDrive && url && secret) {
     let fa = an, fl = luna + 1
     if (fl > 12) { fl = 1; fa++ }
     const folder = `${String(fl).padStart(2, '0')}.${fa}`
@@ -64,9 +85,9 @@ export async function POST(request) {
 
   await supabase.from('luni_facturare').update({
     ...(factura_pdf_path ? { factura_pdf_path } : {}),
-    ...(drive.ok ? { factura_drive_id: drive.fileId, drive_folder_id: drive.folderId } : {}),
+    ...(drive.ok ? { factura_drive_id: drive.fileId, ...(drive.folderId ? { drive_folder_id: drive.folderId } : {}) } : {}),
     data_scadenta: date.data_scadenta,
   }).eq('id', l.id)
 
-  return Response.json({ ok: true, luna_id: l.id, date, drive_ok: !!drive.ok, drive_error: drive.ok ? null : drive.error })
+  return Response.json({ ok: true, luna_id: l.id, date, drive_ok: !!drive.ok, drive_error: drive.ok ? null : drive.error, din_drive: dinDrive?.nume || null })
 }
