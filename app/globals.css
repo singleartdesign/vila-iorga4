@@ -1,59 +1,103 @@
 
-/* Varianta „Desert”: monocrom cald, panouri de sticla maro, accente de nisip,
-   butoane pastila crem, grafice cu bare lucioase. Zonele schimba doar accentul mic. */
+/* Stil „Desert”: dune estompate, panouri de sticla, butoane pastila deschise, grafice aerisite.
+   Culorile urmeaza domeniul: apa = albastru, gaz = portocaliu, curent = verde. */
 :root {
   color-scheme: dark;
+  /* apa (implicit): albastru de noapte */
+  --c1: #0a1a2a; --c2: #15466e; --c3: #0c2338; --c4: #060f18;
+  --d1a: #6cc3e0; --d1b: #2b77a8; --d1c: #0f3a5c;
+  --d2a: #3f95bd; --d2b: #1a5078; --d2c: #0a2236;
+  --d3a: #1f5478; --d3b: #081624;
+  --linie: #a8e8f5;
+  --fond: #061019;
+  --tint: 205 240 255;                       /* sticla deschisa (r g b) */
+  --panou: rgba(14,42,64,0.55);
+  --tila-a: rgba(42,104,146,0.6); --tila-b: rgba(14,40,62,0.62);
+  --tila2-a: rgba(58,132,170,0.58); --tila2-b: rgba(18,52,78,0.62);
+  --tila3-a: rgba(30,78,112,0.6); --tila3-b: rgba(10,30,48,0.62);
+  --umbra: 4 14 24;
+  --btn: linear-gradient(180deg, #c8f1fb 0%, #86d6ec 100%);
+  --btn-solid: #86d6ec; --btn-text: #06202f; --btn-cerc: #06202f;
+  --t1: #d2f3fb; --t2: #86d6ec; --t3: #a8e8f5; --t4: #e2f8fd;
+  --t5: rgba(134,214,236,0.45); --t6: rgba(134,214,236,0.24); --t7: rgba(134,214,236,0.12);
+  --l1: #eef9fc; --l2: #b8dcf0; --l3: #dff2fa;
+  --text: #eef8fb; --text2: rgba(226,244,250,0.74); --text3: rgba(226,244,250,0.5);
+  --nav-bg: rgba(6,18,28,0.72);
+  --sheet: rgba(8,24,38,0.94);
+  --hdr: rgba(8,24,38,0.8);
+}
+html[data-zona="gaz"] {
+  --c1: #2a1a10; --c2: #6b4022; --c3: #3a2414; --c4: #1a100a;
+  --d1a: #e3a060; --d1b: #b8692f; --d1c: #5a3016;
+  --d2a: #c47a3c; --d2b: #7a431d; --d2c: #2e1a0d;
+  --d3a: #8a5128; --d3b: #1f130b;
+  --linie: #f3c48a; --fond: #1a100a;
+  --tint: 255 236 214;
+  --panou: rgba(58,34,19,0.55);
+  --tila-a: rgba(120,72,38,0.62); --tila-b: rgba(62,36,20,0.62);
+  --tila2-a: rgba(150,92,46,0.6); --tila2-b: rgba(74,42,22,0.62);
+  --tila3-a: rgba(96,58,32,0.62); --tila3-b: rgba(48,28,16,0.62);
+  --umbra: 20 10 4;
   --btn: linear-gradient(180deg, #f8d4a2 0%, #f0b878 100%);
-  --btn-solid: #f0b878;
-  --btn-text: #2a170b;
-  --nisip: #f3c48a;
-
+  --btn-solid: #f0b878; --btn-text: #2a170b; --btn-cerc: #2a170b;
   --t1: #f6dcc0; --t2: #f0b878; --t3: #f3c48a; --t4: #fbe6cf;
   --t5: rgba(240,184,120,0.45); --t6: rgba(240,184,120,0.24); --t7: rgba(240,184,120,0.12);
-  --l1: #fbf1e6; --l2: #e9c9a4; --l3: #f6e3cd; --l4: rgba(246,226,205,0.4);
-  --l5: rgba(255,236,214,0.14); --l6: rgba(255,236,214,0.08); --l7: rgba(255,236,214,0.05);
-
-  --glass: rgba(255,236,214,0.07);
-  --glass-strong: rgba(255,236,214,0.11);
-  --bg: rgba(255,236,214,0.05);
-  --surface: rgba(255,236,214,0.07);
-  --surface2: rgba(255,236,214,0.1);
-  --card: rgba(58,34,19,0.55);
-  --sheet: rgba(40,24,14,0.94);
-  --warn-bg: rgba(251,146,60,0.15);
-  --err-bg: rgba(248,113,113,0.14);
-  --blur: blur(26px) saturate(140%);
-
+  --l1: #fbf1e6; --l2: #e9c9a4; --l3: #f6e3cd;
   --text: #fbf3ea; --text2: rgba(251,236,220,0.74); --text3: rgba(251,236,220,0.5);
-  --border: rgba(255,226,196,0.1);
-  --shadow: 0 24px 60px rgba(20,10,4,0.45), inset 0 1px 0 rgba(255,236,214,0.08);
+  --nav-bg: rgba(30,18,10,0.72); --sheet: rgba(40,24,14,0.94); --hdr: rgba(36,21,12,0.8);
+}
+html[data-zona="electricitate"] {
+  --c1: #0b1a0e; --c2: #2d5a2a; --c3: #14301a; --c4: #08130a;
+  --d1a: #b6d86a; --d1b: #6fa43a; --d1c: #2f5a1c;
+  --d2a: #8dbb4c; --d2b: #4a7a2a; --d2c: #1a3312;
+  --d3a: #3f6a2a; --d3b: #0c180a;
+  --linie: #dcf59e; --fond: #08130a;
+  --tint: 230 250 210;
+  --panou: rgba(24,50,24,0.55);
+  --tila-a: rgba(70,122,50,0.6); --tila-b: rgba(24,50,24,0.62);
+  --tila2-a: rgba(96,150,60,0.58); --tila2-b: rgba(30,62,28,0.62);
+  --tila3-a: rgba(52,96,40,0.6); --tila3-b: rgba(16,36,16,0.62);
+  --umbra: 6 16 6;
+  --btn: linear-gradient(180deg, #e8f8b4 0%, #c6e77c 100%);
+  --btn-solid: #c6e77c; --btn-text: #13240a; --btn-cerc: #13240a;
+  --t1: #e3f6c4; --t2: #c6e77c; --t3: #d6f0a0; --t4: #eefbd8;
+  --t5: rgba(198,231,124,0.45); --t6: rgba(198,231,124,0.24); --t7: rgba(198,231,124,0.12);
+  --l1: #f3fbe8; --l2: #cfe6b0; --l3: #e6f6d2;
+  --text: #f4fbec; --text2: rgba(236,248,222,0.74); --text3: rgba(236,248,222,0.5);
+  --nav-bg: rgba(8,20,8,0.72); --sheet: rgba(12,28,12,0.94); --hdr: rgba(12,28,12,0.8);
+}
+:root {
+  --l4: rgb(var(--tint) / 0.4); --l5: rgb(var(--tint) / 0.14); --l6: rgb(var(--tint) / 0.08); --l7: rgb(var(--tint) / 0.05);
+  --glass: rgb(var(--tint) / 0.07); --glass-strong: rgb(var(--tint) / 0.11);
+  --bg: rgb(var(--tint) / 0.05); --surface: rgb(var(--tint) / 0.07); --surface2: rgb(var(--tint) / 0.1);
+  --card: var(--panou);
+  --warn-bg: rgba(251,146,60,0.15); --err-bg: rgba(248,113,113,0.14);
+  --blur: blur(26px) saturate(140%);
+  --border: rgb(var(--tint) / 0.1);
+  --shadow: 0 24px 60px rgb(var(--umbra) / 0.45), inset 0 1px 0 rgb(var(--tint) / 0.08);
   --r: 26px; --r-sm: 18px;
-  --hdr: rgba(36,21,12,0.8);
-  --nav-bg: rgba(30,18,10,0.72);
   --font: 'Inter Variable', 'Inter', 'Helvetica Neue', Helvetica, Arial, system-ui, sans-serif;
   --font-display: 'Inter Variable', 'Inter', 'Helvetica Neue', Helvetica, Arial, system-ui, sans-serif;
   --font-cifre: 'Inter Variable', 'Inter', system-ui, sans-serif;
 }
-html[data-zona="gaz"] { --t2: #ffb46b; }
-html[data-zona="electricitate"] { --t2: #e9d27a; }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { min-height: 100%; }
 body {
   font-family: var(--font);
   color: var(--text);
-  background: #1a100a;
+  background: var(--fond);
   -webkit-font-smoothing: antialiased;
   letter-spacing: -0.005em;
 }
 
 /* fundalul: dune estompate, cu miscare foarte lenta */
-.fundal-apa { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; background: #1a100a; }
+.fundal-apa { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; background: var(--fond); }
 .fundal-apa svg { display: block; }
 .fd-duna-a { animation: duna 30s ease-in-out infinite alternate; }
 .fd-duna-b { animation: duna 40s ease-in-out infinite alternate-reverse; }
 @keyframes duna { to { transform: translateX(-60px); } }
-.fd-vignieta { position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 30%, transparent 40%, rgba(15,8,4,0.65) 100%); }
+.fd-vignieta { position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 30%, transparent 40%, rgb(var(--umbra) / 0.7) 100%); }
 
 /* efect de sticla pe orice element care foloseste fundalurile translucide */
 [style*="var(--card)"], [style*="var(--glass)"], [style*="var(--surface"], [style*="var(--sheet)"],
@@ -67,9 +111,9 @@ body {
 }
 
 /* adaptare pentru culorile deschise scrise direct in pagini (fundal alb, text bleumarin) */
-[style*="background: rgb(255, 255, 255)"], [style*="background-color: rgb(255, 255, 255)"] { background: rgba(255,236,214,0.12) !important; }
-[style*="background: rgba(255, 255, 255, 0."] { background: rgba(255,236,214,0.08) !important; }
-[style*="border: 1px solid rgba(255, 255, 255, 0."], [style*="border: 1.5px solid rgba(255, 255, 255"] { border-color: rgba(255,255,255,0.1) !important; }
+[style*="background: rgb(255, 255, 255)"], [style*="background-color: rgb(255, 255, 255)"] { background: rgb(var(--tint) / 0.12) !important; }
+[style*="background: rgba(255, 255, 255, 0."] { background: rgb(var(--tint) / 0.08) !important; }
+[style*="border: 1px solid rgba(255, 255, 255, 0."], [style*="border: 1.5px solid rgba(255, 255, 255"] { border-color: rgb(var(--tint) / 0.1) !important; }
 [style^="color: rgb(11, 37, 69)"], [style*="; color: rgb(11, 37, 69)"], [style*=" color: rgb(29, 28, 27)"], [style^="color: rgb(29, 28, 27)"] { color: var(--text) !important; }
 [style*="color: rgb(185, 28, 28)"] { color: #fca5a5 !important; }
 [style*="color: rgb(194, 65, 12)"], [style*="color: rgb(180, 83, 9)"], [style*="color: rgb(154, 52, 18)"], [style*="color: rgb(124, 45, 18)"] { color: #fdba74 !important; }
@@ -80,16 +124,16 @@ body {
 .tila, .tila-2, .tila-3 {
   position: relative; overflow: hidden; isolation: isolate;
   border-radius: 26px !important; color: var(--text) !important;
-  border: 1px solid rgba(255,226,196,0.14) !important;
-  background: linear-gradient(180deg, rgba(120,72,38,0.62) 0%, rgba(62,36,20,0.62) 100%) !important;
-  box-shadow: 0 24px 60px rgba(20,10,4,0.45), inset 0 1px 0 rgba(255,236,214,0.16) !important;
+  border: 1px solid rgb(var(--tint) / 0.14) !important;
+  background: linear-gradient(180deg, var(--tila-a) 0%, var(--tila-b) 100%) !important;
+  box-shadow: 0 24px 60px rgb(var(--umbra) / 0.45), inset 0 1px 0 rgb(var(--tint) / 0.16) !important;
   -webkit-backdrop-filter: blur(26px) saturate(140%) !important; backdrop-filter: blur(26px) saturate(140%) !important;
 }
-.tila-2 { background: linear-gradient(180deg, rgba(150,92,46,0.6) 0%, rgba(74,42,22,0.62) 100%) !important; }
-.tila-3 { background: linear-gradient(180deg, rgba(96,58,32,0.62) 0%, rgba(48,28,16,0.62) 100%) !important; }
+.tila-2 { background: linear-gradient(180deg, var(--tila2-a) 0%, var(--tila2-b) 100%) !important; }
+.tila-3 { background: linear-gradient(180deg, var(--tila3-a) 0%, var(--tila3-b) 100%) !important; }
 .tila::after, .tila-2::after, .tila-3::after {
   content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
-  background-image: radial-gradient(rgba(255,226,196,0.16) 1px, transparent 1.4px); background-size: 14px 14px;
+  background-image: radial-gradient(rgb(var(--tint) / 0.16) 1px, transparent 1.4px); background-size: 14px 14px;
   -webkit-mask-image: linear-gradient(180deg, transparent 45%, #000 100%); mask-image: linear-gradient(180deg, transparent 45%, #000 100%);
 }
 .tila [data-sub], .tila-2 [data-sub], .tila-3 [data-sub] { color: var(--text3) !important; }
@@ -104,9 +148,9 @@ body {
 @keyframes urca { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
 
 input, textarea, select, button { font-family: var(--font); }
-input, textarea, select { background-color: rgba(255,236,214,0.07) !important; color: var(--text) !important; border-color: rgba(255,226,196,0.12) !important; }
+input, textarea, select { background-color: rgb(var(--tint) / 0.07) !important; color: var(--text) !important; border-color: rgb(var(--tint) / 0.12) !important; }
 input::placeholder, textarea::placeholder { color: rgba(235,235,245,0.35); }
-select option { background: #2a1a10; color: #fbf3ea; }
+select option { background: var(--c3); color: var(--text); }
 input[type=date] { color-scheme: dark; }
 input:focus, textarea:focus, select:focus { outline: none; border-color: var(--t2) !important; box-shadow: 0 0 0 4px var(--t6); }
 button, a { transition: transform .15s ease, opacity .15s ease, box-shadow .2s ease, background-color .2s ease, filter .2s ease; }
@@ -123,12 +167,12 @@ textarea { border-radius: 22px !important; }
   display: flex !important; align-items: center; justify-content: flex-start;
   min-height: 52px; padding: 0 60px 0 22px !important;
   background: var(--btn) !important; border: none !important;
-  box-shadow: 0 12px 30px rgba(20,10,4,0.4), inset 0 1px 0 rgba(255,255,255,0.7) !important;
+  box-shadow: 0 12px 30px rgb(var(--umbra) / 0.4), inset 0 1px 0 rgba(255,255,255,0.7) !important;
   color: var(--btn-text) !important; font-weight: 600 !important; font-size: 15px !important; text-align: left !important;
 }
 .btn-cta::after {
   content: '↗'; position: absolute; right: 7px; top: 50%; transform: translateY(-50%);
-  width: 38px; height: 38px; border-radius: 50%; background: #2a170b; color: #f8d4a2;
+  width: 38px; height: 38px; border-radius: 50%; background: var(--btn-cerc); color: var(--btn-solid);
   display: flex; align-items: center; justify-content: center; font-size: 16px; line-height: 1;
   transition: transform .2s ease;
 }
@@ -137,7 +181,7 @@ textarea { border-radius: 22px !important; }
 button:active { transform: scale(0.97); }
 
 /* butoanele pline (background: var(--btn)) au text inchis pe crem */
-[style*="background: var(--btn)"]:not(.btn-cta) { color: var(--btn-text) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,0.6), 0 8px 20px rgba(20,10,4,0.3); }
+[style*="background: var(--btn)"]:not(.btn-cta) { color: var(--btn-text) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,0.6), 0 8px 20px rgb(var(--umbra) / 0.3); }
 [style*="background: var(--btn)"]:not(.btn-cta) * { color: var(--btn-text) !important; }
 
 /* bara de derulare discreta */
