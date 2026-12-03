@@ -205,23 +205,15 @@ export default function Facturi() {
   return (
     <div style={{minHeight:'100vh',background:'transparent',fontFamily:'var(--font)',paddingBottom:80}}>
 
-      <div style={{background:'var(--hdr)',padding:'14px 20px',display:'flex',alignItems:'center',justifyContent:'space-between'}}>
-        <div style={{display:'flex',alignItems:'center',gap:10}}>
-          <a href="/dashboard" style={{color:'rgba(255,255,255,0.8)',textDecoration:'none',fontSize:20}}>←</a>
-          <div>
-            <div style={{color:'#fff',fontWeight:600,fontSize:16,fontFamily:'var(--font-display)'}}>Facturi lunare</div>
-            <div style={{color:'rgba(255,255,255,0.7)',fontSize:11}}>{lunaActuala ? `${LUNI_NUME[lunaActuala.luna]} ${lunaActuala.an}` : ''}</div>
-          </div>
-        </div>
-        <button onClick={adaugaLunaNou} style={{padding:'7px 12px',background:'rgba(255,255,255,0.2)',border:'none',borderRadius:8,color:'#fff',fontSize:12,fontWeight:500,cursor:'pointer'}}>
-          + Luna noua
-        </button>
-      </div>
 
       <div style={{padding:'14px',display:'flex',flexDirection:'column',gap:12,maxWidth:700,margin:'0 auto'}}>
+        <div style={{padding:'6px 4px 0'}}>
+          <div style={{fontSize:24,color:'var(--t1)'}}>Facturi lunare</div>
+          <div style={{fontSize:13,color:'var(--text3)'}}>{lunaActuala ? `${LUNI_NUME[lunaActuala.luna]} ${lunaActuala.an}` : ''}</div>
+        </div>
 
         {msg && (
-          <div onClick={() => setMsg('')} style={{position:'fixed',left:14,right:14,bottom:96,zIndex:150,maxWidth:560,margin:'0 auto',padding:'13px 18px',borderRadius:22,fontSize:14,fontWeight:500,cursor:'pointer',
+          <div onClick={() => setMsg('')} style={{position:'fixed',left:14,right:14,bottom:24,zIndex:150,maxWidth:560,margin:'0 auto',padding:'13px 18px',borderRadius:22,fontSize:14,fontWeight:500,cursor:'pointer',
             background: msgType === 'success' ? 'rgba(11,37,69,0.92)' : 'rgba(185,28,28,0.94)', color:'#fff',
             boxShadow:'0 12px 32px rgba(11,37,69,0.3)', backdropFilter:'blur(12px)', WebkitBackdropFilter:'blur(12px)',
             display:'flex', alignItems:'center', gap:10
@@ -472,14 +464,6 @@ export default function Facturi() {
 
       </div>
 
-      <div style={{position:'fixed',bottom:0,left:0,right:0,background:'var(--glass)',backdropFilter:'blur(24px)',WebkitBackdropFilter:'blur(24px)',borderTop:'1px solid rgba(255,255,255,0.8)',display:'flex',justifyContent:'space-around',padding:'8px 0 20px',zIndex:100}}>
-        {[{icon:'dashboard',label:'Dashboard',href:'/dashboard'},{icon:'citiri',label:'Citiri',href:'/dashboard/citiri'},{icon:'plati',label:'Plati',href:'/dashboard/plati'},{icon:'grafice',label:'Grafice',href:'/dashboard/grafice'},{icon:'setari',label:'Setari',href:'/dashboard/setari'}].map(item => (
-          <a key={item.href} href={item.href} style={{display:'flex',flexDirection:'column',alignItems:'center',gap:3,textDecoration:'none',minWidth:56}}>
-            <span style={{fontSize:20}}>{item.icon}</span>
-            <span style={{fontSize:10,fontWeight:500,color:'var(--text3)'}}>{item.label}</span>
-          </a>
-        ))}
-      </div>
     </div>
   )
 }

@@ -63,7 +63,6 @@ body {
   box-shadow: var(--shadow);
   border: 1px solid var(--border);
 }
-[style*="var(--hdr)"] { position: sticky; top: 0; z-index: 20; border-bottom: 1px solid rgba(255,255,255,0.08); }
 
 /* aparitie lina a cardurilor */
 [style*="background:var(--card)"], [style*="background: var(--card)"] {

@@ -191,42 +191,7 @@ export default function Dashboard() {
   return (
     <div style={{minHeight:'100vh',background:'transparent',fontFamily:'var(--font)',paddingBottom:90}}>
 
-      <div style={{background:'var(--hdr)',padding:'14px 20px',display:'flex',alignItems:'center',justifyContent:'space-between'}}>
-        <div style={{display:'flex',alignItems:'center',gap:10}}>
-          <Icon name="picatura" size={26} stroke={1.5} style={{color:'#8fdde0'}} />
-          <div>
-            <div style={{color:'#fff',fontWeight:600,fontSize:16,fontFamily:'var(--font-display)'}}>Vila Iorga 4</div>
-            <div style={{color:'rgba(255,255,255,0.7)',fontSize:11}}>Administrare apa</div>
-          </div>
-        </div>
-        <div style={{display:'flex',alignItems:'center',gap:10}}>
-          <a href="/dashboard/setari" title="Contul meu" style={{textDecoration:'none'}}><Avatar url={profile?.avatar_url} nume={profile?.nume} size={34} color={CULORI[((profile?.apartament_id||4)-1)%5]} style={{boxShadow:'0 0 0 2px rgba(255,255,255,0.5)'}} /></a>
-          <div style={{textAlign:'right'}}>
-            <div style={{color:'#fff',fontSize:13,fontWeight:500}}>{profile?.nume}</div>
-            <div style={{color:'rgba(255,255,255,0.6)',fontSize:10,textTransform:'capitalize'}}>{profile?.rol}</div>
-          </div>
-          <button onClick={handleLogout} style={{padding:'6px 12px',background:'rgba(255,255,255,0.16)',border:'1px solid rgba(255,255,255,0.25)',borderRadius:8,color:'#fff',cursor:'pointer',fontSize:12,fontWeight:500}}>Iesi</button>
-        </div>
-      </div>
 
-      <div style={{background:'rgba(250,246,242,0.55)',backdropFilter:'blur(20px)',WebkitBackdropFilter:'blur(20px)',borderBottom:'1px solid rgba(255,255,255,0.7)',display:'flex',overflowX:'auto',padding:'0 10px'}}>
-        {[
-          {label:'Dashboard',icon:'dashboard',href:'/dashboard'},
-          {label:'Citiri',icon:'citiri',href:'/dashboard/citiri'},
-          {label:'Facturi',icon:'facturi',href:'/dashboard/facturi'},
-          {label:'Plati',icon:'plati',href:'/dashboard/plati'},
-          {label:'Rapoarte',icon:'rapoarte',href:'/dashboard/rapoarte'},
-          {label:'Setari',icon:'setari',href:'/dashboard/setari'},
-          ...(profile?.rol === 'administrator' ? [{label:'Contoarele mele',icon:'fulger',href:'/dashboard/utilitati'}] : []),
-        ].map(tab => (
-          <a key={tab.href} href={tab.href} style={{
-            display:'flex',alignItems:'center',gap:5,padding:'11px 14px',fontSize:12,fontWeight:500,
-            color:tab.href==='/dashboard'?'var(--t1)':'var(--text3)',
-            borderBottom:tab.href==='/dashboard'?'2.5px solid var(--t1)':'2.5px solid transparent',
-            textDecoration:'none',whiteSpace:'nowrap'
-          }}><Icon name={tab.icon} size={16} /> {tab.label}</a>
-        ))}
-      </div>
 
       <div style={{padding:'16px 14px',display:'flex',flexDirection:'column',gap:12,maxWidth:900,margin:'0 auto'}}>
 
@@ -323,20 +288,6 @@ export default function Dashboard() {
 
       </div>
 
-      <div style={{position:'fixed',bottom:0,left:0,right:0,background:'var(--glass)',backdropFilter:'blur(24px)',WebkitBackdropFilter:'blur(24px)',borderTop:'1px solid rgba(255,255,255,0.8)',display:'flex',justifyContent:'space-around',padding:'8px 0 20px',zIndex:100,boxShadow:'0 -4px 20px rgba(0,0,0,0.06)'}}>
-        {[
-          {icon:'dashboard',label:'Dashboard',href:'/dashboard'},
-          {icon:'citiri',label:'Citiri',href:'/dashboard/citiri'},
-          {icon:'plati',label:'Plati',href:'/dashboard/plati'},
-          {icon:'grafice',label:'Grafice',href:'/dashboard/grafice'},
-          {icon:'setari',label:'Setari',href:'/dashboard/setari'},
-        ].map(item => (
-          <a key={item.href} href={item.href} style={{display:'flex',flexDirection:'column',alignItems:'center',gap:3,textDecoration:'none',minWidth:56}}>
-            <span style={{width:40,height:40,borderRadius:'50%',display:'flex',alignItems:'center',justifyContent:'center',background:item.href==='/dashboard'?'var(--btn)':'rgba(255,255,255,0.65)',color:item.href==='/dashboard'?'#fff':'var(--text2)',border:'1px solid rgba(255,255,255,0.8)'}}><Icon name={item.icon} size={19} /></span>
-            <span style={{fontSize:10,fontWeight:500,color:item.href==='/dashboard'?'var(--t1)':'var(--text3)'}}>{item.label}</span>
-          </a>
-        ))}
-      </div>
     </div>
   )
 }

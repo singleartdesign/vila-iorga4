@@ -95,18 +95,12 @@ export default function Plati() {
   return (
     <div style={{minHeight:'100vh',background:'transparent',fontFamily:'var(--font)',paddingBottom:80}}>
 
-      <div style={{background:'var(--hdr)',padding:'14px 20px',display:'flex',alignItems:'center',justifyContent:'space-between'}}>
-        <div style={{display:'flex',alignItems:'center',gap:10}}>
-          <a href="/dashboard" style={{color:'rgba(255,255,255,0.8)',textDecoration:'none',fontSize:20}}>←</a>
-          <div>
-            <div style={{color:'#fff',fontWeight:600,fontSize:16,fontFamily:'var(--font-display)'}}>Plati si Solduri</div>
-            <div style={{color:'rgba(255,255,255,0.7)',fontSize:11}}>{lunaNume}</div>
-          </div>
-        </div>
-        <div style={{fontSize:11,color:'rgba(255,255,255,0.8)',fontWeight:600}}>{profile?.nume}</div>
-      </div>
 
       <div style={{padding:'14px',display:'flex',flexDirection:'column',gap:12,maxWidth:700,margin:'0 auto'}}>
+        <div style={{padding:'6px 4px 0'}}>
+          <div style={{fontSize:24,color:'var(--t1)'}}>Plăți și solduri</div>
+          <div style={{fontSize:13,color:'var(--text3)'}}>{lunaNume}</div>
+        </div>
 
         <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:10}}>
           <div style={{background:'var(--card)',backdropFilter:'blur(20px)',WebkitBackdropFilter:'blur(20px)',borderRadius:'var(--r)',padding:'14px',boxShadow:'var(--shadow)',border:'1px solid var(--border)',textAlign:'center'}}>
@@ -263,14 +257,6 @@ export default function Plati() {
         </div>
       )}
 
-      <div style={{position:'fixed',bottom:0,left:0,right:0,background:'var(--glass)',backdropFilter:'blur(24px)',WebkitBackdropFilter:'blur(24px)',borderTop:'1px solid rgba(255,255,255,0.8)',display:'flex',justifyContent:'space-around',padding:'8px 0 20px',zIndex:100}}>
-        {[{icon:'dashboard',label:'Dashboard',href:'/dashboard'},{icon:'citiri',label:'Citiri',href:'/dashboard/citiri'},{icon:'plati',label:'Plati',href:'/dashboard/plati'},{icon:'grafice',label:'Grafice',href:'/dashboard/grafice'},{icon:'setari',label:'Setari',href:'/dashboard/setari'}].map(item => (
-          <a key={item.href} href={item.href} style={{display:'flex',flexDirection:'column',alignItems:'center',gap:3,textDecoration:'none',minWidth:56}}>
-            <span style={{width:40,height:40,borderRadius:'50%',display:'flex',alignItems:'center',justifyContent:'center',background:item.href==='/dashboard/plati'?'var(--btn)':'rgba(255,255,255,0.65)',color:item.href==='/dashboard/plati'?'#fff':'var(--text2)',border:'1px solid rgba(255,255,255,0.8)'}}><Icon name={item.icon} size={19} /></span>
-            <span style={{fontSize:10,fontWeight:500,color:item.href==='/dashboard/plati'?'var(--t1)':'var(--text3)'}}>{item.label}</span>
-          </a>
-        ))}
-      </div>
     </div>
   )
 }

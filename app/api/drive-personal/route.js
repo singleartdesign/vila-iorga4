@@ -5,7 +5,7 @@ import { TIPURI, DRIVE_UTILITATI_ID, fara } from '@/lib/utilitati'
 export const maxDuration = 60
 
 // Salveaza in Drive poza unei citiri sau fisierul unei facturi de la contoarele personale.
-// Structura: Utilitati / <Tip> - <Nume contor> / AAAA / AAAA-LL-ZZ Citire|Factura ...
+// Structura: Utilitati / <Tip> - <Nume contor> / Citiri|Facturi / AAAA / AAAA-LL-ZZ Citire|Factura ...
 export async function POST(request) {
   const url = process.env.DRIVE_SCRIPT_URL, secret = process.env.DRIVE_SCRIPT_SECRET
   if (!url || !secret) return Response.json({ ok: false, error: 'Salvarea in Drive nu e configurata' }, { status: 501 })
@@ -18,6 +18,24 @@ export async function POST(request) {
   if (!user) return Response.json({ ok: false, error: 'neautentificat' }, { status: 401 })
 
   const { tip, id } = await request.json()
+
+  // la contor nou: creeaza folderele <Tip - Nume>/Citiri si /Facturi in Drive
+  if (tip === 'init') {
+    const { data: c } = await supabase.from('contoare_personale').select('*').eq('id', id).single()
+    if (!c) return Response.json({ ok: false, error: 'contor inexistent' }, { status: 404 })
+    const tipNume = TIPURI[c.tip]?.nume || 'Altul'
+    const folderContor = fara(`${tipNume} - ${c.nume}`).replace(/[\/\\]/g, '-')
+    const trimite = async (cale, nume, text) => {
+      const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow',
+        body: JSON.stringify({ secret, radacina_id: DRIVE_UTILITATI_ID, cale, nume, mimeType: 'text/plain', data: Buffer.from(text).toString('base64') }) })
+      return r.json().catch(() => ({ ok: false }))
+    }
+    const rad = await trimite([folderContor], 'Despre acest folder.txt', `${c.nume} (${tipNume})\nCitiri: poze cu contorul, salvate automat din aplicatie.\nFacturi: facturile PDF. Pune aici facturile si incarca-le in aplicatie la Contoarele mele.`)
+    await trimite([folderContor, 'Citiri'], 'Citiri - pozele contorului.txt', 'Pozele citirilor, pe ani.')
+    await trimite([folderContor, 'Facturi'], 'Facturi - pune aici PDF-urile.txt', 'Facturile PDF, pe ani.')
+    if (rad.ok && rad.folderId) await supabase.from('contoare_personale').update({ drive_folder_id: rad.folderId }).eq('id', id)
+    return Response.json(rad, { status: rad.ok ? 200 : 502 })
+  }
   const tabel = tip === 'factura' ? 'contoare_facturi' : 'contoare_citiri'
   const { data: r } = await supabase.from(tabel).select('*, contoare_personale(tip, nume, unitate)').eq('id', id).single()
   const cale = tip === 'factura' ? r?.fisier_path : r?.poza_path
@@ -40,7 +58,7 @@ export async function POST(request) {
   const resp = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ secret, radacina_id: DRIVE_UTILITATI_ID, cale: [folderContor, data.slice(0, 4)], nume, mimeType: blob.type || 'application/octet-stream', data: buf.toString('base64') }),
+    body: JSON.stringify({ secret, radacina_id: DRIVE_UTILITATI_ID, cale: [folderContor, tip === 'factura' ? 'Facturi' : 'Citiri', data.slice(0, 4)], nume, mimeType: blob.type || 'application/octet-stream', data: buf.toString('base64') }),
     redirect: 'follow',
   })
   let rez
