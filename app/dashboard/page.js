@@ -5,6 +5,7 @@ import Icon from '@/lib/Icon'
 import Avatar from '@/lib/Avatar'
 import { useRouter } from 'next/navigation'
 import { sumaApometreCorectata } from '@/lib/verificari'
+import { termenCitire, TIPURI } from '@/lib/utilitati'
 
 const LUNI_NUME = ['','Ian','Feb','Mar','Apr','Mai','Iun','Iul','Aug','Sep','Oct','Nov','Dec']
 const CULORI = ['#0f8b8d','#7a5cc4','#e08a3c','#9aa5ad','#3d7fd1']
@@ -135,6 +136,7 @@ export default function Dashboard() {
   const [apartamente, setApartamente] = useState([])
   const [loading, setLoading] = useState(true)
   const [avatare, setAvatare] = useState({})
+  const [contoare, setContoare] = useState([])
   const router = useRouter()
   const supabase = createClient()
 
@@ -148,6 +150,7 @@ export default function Dashboard() {
     supabase.rpc('avatare').then(({ data }) => {
       const m = {}; (data || []).forEach(a => { if (a.apartament_id && !m[a.apartament_id]) m[a.apartament_id] = a.avatar_url }); setAvatare(m)
     })
+    supabase.from('contoare_personale').select('id,tip,nume,autocitire_start,autocitire_end,cod_autocitire').then(({ data }) => setContoare(data || []))
     const { data: luni } = await supabase.from('luni_facturare').select('*').order('an',{ascending:false}).order('luna',{ascending:false}).limit(12)
     if (luni && luni.length > 0) {
       const luniRev = [...luni].reverse()
@@ -194,6 +197,17 @@ export default function Dashboard() {
 
 
       <div style={{padding:'16px 14px',display:'flex',flexDirection:'column',gap:12,maxWidth:900,margin:'0 auto'}}>
+
+        {contoare.map(c => ({ c, tc: termenCitire(c) })).filter(x => x.tc?.urgent).map(({ c, tc }) => (
+          <a key={c.id} href="/dashboard/utilitati" style={{display:'flex',alignItems:'center',gap:12,padding:'12px 16px',borderRadius:'var(--r)',background:'#fff4ec',border:'1.5px solid #f0a274',color:'#7c2d12',textDecoration:'none'}}>
+            <span style={{width:36,height:36,borderRadius:'50%',background:(TIPURI[c.tip]||TIPURI.altul).culoare,color:'#fff',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0}}><Icon name={(TIPURI[c.tip]||TIPURI.altul).icon} size={18} /></span>
+            <div style={{flex:1,minWidth:0}}>
+              <div style={{fontSize:14}}>Transmite indexul la {c.nume}</div>
+              <div style={{fontSize:12,opacity:.85}}>{tc.interval} · {tc.text}{c.cod_autocitire ? ` · cod ${c.cod_autocitire}` : ''}</div>
+            </div>
+            <div style={{fontSize:22,flexShrink:0}}>{tc.zile}<span style={{fontSize:11}}> {tc.zile === 1 ? 'zi' : 'zile'}</span></div>
+          </a>
+        ))}
 
         {lunaActuala && (
           <div style={{background:'linear-gradient(135deg,var(--t7),var(--l7))',border:'1.5px solid var(--t5)',borderRadius:'var(--r)',padding:'14px 16px',display:'flex',justifyContent:'space-between',alignItems:'center'}}>

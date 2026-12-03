@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase'
 import Icon from '@/lib/Icon'
-import { TIPURI, fmtNr, fmtData, intervale, consumPeLuni } from '@/lib/utilitati'
+import { TIPURI, fmtNr, fmtData, intervale, consumPeLuni, termenCitire } from '@/lib/utilitati'
 
 const LUNI = ['ian', 'feb', 'mar', 'apr', 'mai', 'iun', 'iul', 'aug', 'sep', 'oct', 'noi', 'dec']
 const azi = () => new Date().toISOString().slice(0, 10)
@@ -75,7 +75,7 @@ export default function Utilitati() {
     try {
       if (modal === 'contor') {
         if (!form.nume?.trim()) throw new Error('Pune un nume contorului (ex: Gaz casa).')
-        const rand = { tip: form.tip || 'gaz', nume: form.nume.trim(), locatie: form.locatie || null, unitate: form.unitate || TIPURI[form.tip || 'gaz'].unitate, furnizor: form.furnizor || null, cod_client: form.cod_client || null, serie_contor: form.serie_contor || null, cod_loc_consum: form.cod_loc_consum || null }
+        const rand = { tip: form.tip || 'gaz', nume: form.nume.trim(), locatie: form.locatie || null, unitate: form.unitate || TIPURI[form.tip || 'gaz'].unitate, furnizor: form.furnizor || null, cod_client: form.cod_client || null, serie_contor: form.serie_contor || null, cod_loc_consum: form.cod_loc_consum || null, autocitire_start: form.autocitire_start || null, autocitire_end: form.autocitire_end || null, cod_autocitire: form.cod_autocitire || null, tel_autocitire: form.tel_autocitire || null }
         const q = form.id ? supabase.from('contoare_personale').update(rand).eq('id', form.id).select().single() : supabase.from('contoare_personale').insert(rand).select().single()
         const { data, error } = await q
         if (error) throw error
@@ -98,11 +98,16 @@ export default function Utilitati() {
         const num = x => { const n = parseFloat(String(x ?? '').replace(',', '.')); return isNaN(n) ? null : n }
         const fisier_path = (await incarcaFisier(`contor-${selId}/facturi`)) || (form.pdf_nou ? form.fisier_path : null)
         const rand = { contor_id: selId, nr_factura: form.nr_factura || null, data_factura: form.data_factura || azi(), perioada_start: form.perioada_start || null, perioada_end: form.perioada_end || null, consum: num(form.consum), valoare: val, scadenta: form.scadenta || null, platita_la: form.platita_la || null, nota: form.nota || null,
-          consum_kwh: num(form.consum_kwh), index_vechi: num(form.index_vechi), index_nou: num(form.index_nou), total_de_plata: num(form.total_de_plata), ...(fisier_path ? { fisier_path } : {}) }
+          consum_kwh: num(form.consum_kwh), index_vechi: num(form.index_vechi), index_nou: num(form.index_nou), total_de_plata: num(form.total_de_plata), autocitire_start: form.autocitire_start || null, autocitire_end: form.autocitire_end || null, ...(fisier_path ? { fisier_path } : {}) }
         const q = form.id ? supabase.from('contoare_facturi').update(rand).eq('id', form.id).select().single() : supabase.from('contoare_facturi').insert(rand).select().single()
         const { data, error } = await q
         if (error) throw error
         if (fisier_path && optiuni.drive) trimiteInDrive('factura', data.id)
+        // termenul de autocitire din factura (daca e mai nou decat cel stiut) ajunge la contor
+        if (form.autocitire_start && form.autocitire_end && (!contor.autocitire_end || form.autocitire_end > contor.autocitire_end)) {
+          await supabase.from('contoare_personale').update({ autocitire_start: form.autocitire_start, autocitire_end: form.autocitire_end,
+            ...(form.cod_autocitire ? { cod_autocitire: form.cod_autocitire } : {}), ...(form.tel_autocitire ? { tel_autocitire: form.tel_autocitire } : {}) }).eq('id', selId)
+        }
         if (form.pdf_nou) {
           // completeaza datele contorului care lipsesc
           const extra = {}
@@ -140,7 +145,8 @@ export default function Utilitati() {
         perioada_start: d.perioada_start ?? fm.perioada_start, perioada_end: d.perioada_end ?? fm.perioada_end,
         valoare: d.valoare ?? fm.valoare, consum: d.consum ?? fm.consum, consum_kwh: d.consum_kwh, scadenta: d.scadenta ?? fm.scadenta,
         index_vechi: d.index_vechi, index_nou: d.index_nou, total_de_plata: d.total_de_plata,
-        serie_contor: d.serie_contor, cod_client: d.cod_client, cod_loc_consum: d.cod_loc_consum, furnizor: d.furnizor }))
+        serie_contor: d.serie_contor, cod_client: d.cod_client, cod_loc_consum: d.cod_loc_consum, furnizor: d.furnizor,
+        autocitire_start: d.autocitire_start, autocitire_end: d.autocitire_end, cod_autocitire: d.cod_autocitire, tel_autocitire: d.tel_autocitire }))
       setFisier(null)
       setMsg({ text: j.gasit ? `Am citit factura${d.furnizor ? ' ' + d.furnizor : ''}. Verifică datele și apasă Salvează.` : 'Nu am recunoscut toate datele din PDF. Completează ce lipsește.', tip: j.gasit ? 'ok' : 'error' })
     } catch (err) { setMsg({ text: err.message || String(err), tip: 'error' }) }
@@ -209,6 +215,7 @@ export default function Utilitati() {
                 return (
                   <button key={c.id} onClick={() => { setSelId(c.id); setTab('citiri') }} style={{ ...pill(a), display: 'flex', alignItems: 'center', gap: 6 }}>
                     <span style={{ color: a ? '#fff' : t.culoare, display: 'flex' }}><Icon name={t.icon} size={16} /></span>{c.nume}
+                    {(() => { const tc = termenCitire(c); return tc?.urgent ? <span title={`Transmite indexul ${tc.interval}`} style={{ marginLeft: 2, padding: '1px 7px', borderRadius: 10, fontSize: 10, background: '#c2410c', color: '#fff' }}>{tc.deschis ? 'citire acum' : `citire în ${tc.zile}z`}</span> : null })()}
                   </button>
                 )
               })}
@@ -227,15 +234,35 @@ export default function Utilitati() {
                   <button onClick={() => deschide('contor', { ...contor })} title="Editează contorul" style={{ width: 38, height: 38, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,0.7)', border: '1px solid rgba(255,255,255,0.8)', color: 'var(--text2)', cursor: 'pointer' }}><Icon name="creion" size={16} /></button>
                 </div>
 
+                {(() => {
+                  const tc = termenCitire(contor)
+                  if (!tc) return <div style={{ ...card, fontSize: 13, color: 'var(--text3)' }}>Încarcă o factură PDF și îți arăt aici când trebuie transmis indexul.</div>
+                  const culoareT = tc.urgent ? '#c2410c' : 'var(--t1)'
+                  return (
+                    <div style={{ ...card, display: 'flex', gap: 14, alignItems: 'center', border: tc.urgent ? '1.5px solid #f0a274' : card.border }}>
+                      <div style={{ width: 64, flexShrink: 0, textAlign: 'center' }}>
+                        <div style={{ fontSize: 30, lineHeight: 1, color: culoareT }}>{tc.zile}</div>
+                        <div style={{ fontSize: 11, color: 'var(--text3)' }}>{tc.zile === 1 ? 'zi' : 'zile'}{tc.deschis ? ' rămase' : ' până'}</div>
+                      </div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontSize: 11, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '.04em' }}>Transmite indexul</div>
+                        <div style={{ fontSize: 17, color: culoareT }}>{tc.interval} · {tc.text}</div>
+                        <div style={{ fontSize: 12, color: 'var(--text3)' }}>{[contor.cod_autocitire && `cod autocitire ${contor.cod_autocitire}`, contor.tel_autocitire && `tel. ${contor.tel_autocitire}`, tc.estimat ? 'estimat: aceeași perioadă ca în ultima factură, luna următoare; se confirmă la factura nouă' : 'din ultima factură'].filter(Boolean).join(' · ')}</div>
+                      </div>
+                      {contor.tel_autocitire && <a href={`tel:${contor.tel_autocitire.replace(/\s/g, '')}`} title="Sună pentru autocitire" style={{ width: 38, height: 38, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--btn)', color: '#fff', flexShrink: 0, textDecoration: 'none', fontSize: 16 }}>☎</a>}
+                    </div>
+                  )
+                })()}
+
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 10 }}>
                   <div style={card}>
                     <div style={{ fontSize: 11, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '.04em' }}>Ultima citire</div>
-                    <div style={{ fontSize: 24, color: 'var(--t1)' }}>{ultima ? fmtNr(ultima.index_valoare, 3) : '-'} <span style={{ fontSize: 13, color: 'var(--text3)' }}>{um}</span></div>
+                    <div style={{ fontSize: 24, color: 'var(--t1)' }}>{ultima ? fmtNr(ultima.index_valoare, info.zec) : '-'} <span style={{ fontSize: 13, color: 'var(--text3)' }}>{um}</span></div>
                     <div style={{ fontSize: 12, color: 'var(--text3)' }}>{ultima ? fmtData(ultima.data) : 'nicio citire încă'}</div>
                   </div>
                   <div style={card}>
                     <div style={{ fontSize: 11, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '.04em' }}>Consum de la citirea anterioară</div>
-                    <div style={{ fontSize: 24, color: 'var(--t1)' }}>{ivUltim ? fmtNr(ivUltim.consum, 2) : '-'} <span style={{ fontSize: 13, color: 'var(--text3)' }}>{um}</span></div>
+                    <div style={{ fontSize: 24, color: 'var(--t1)' }}>{ivUltim ? fmtNr(ivUltim.consum, info.zecConsum) : '-'} <span style={{ fontSize: 13, color: 'var(--text3)' }}>{um}</span></div>
                     <div style={{ fontSize: 12, color: 'var(--text3)' }}>{ivUltim ? `${ivUltim.zile} zile · ${fmtNr(ivUltim.pe_zi, 2)} ${um}/zi` : 'ai nevoie de 2 citiri'}</div>
                   </div>
                   <div style={card}>
@@ -267,8 +294,8 @@ export default function Utilitati() {
                                 {c.drive_file_id && <div style={{ fontSize: 10, color: 'var(--t2)' }}>în Drive</div>}
                               </div>
                               <div style={{ flex: 1, minWidth: 0 }}>
-                                <div style={{ fontSize: 15 }}>{fmtNr(c.index_valoare, 3)} <span style={{ fontSize: 12, color: 'var(--text3)' }}>{um}</span></div>
-                                <div style={{ fontSize: 12, color: i && i.consum < 0 ? '#b91c1c' : 'var(--text3)' }}>{i ? `${i.consum >= 0 ? '+' : ''}${fmtNr(i.consum, 2)} ${um} în ${i.zile} zile` : 'prima citire'}{c.nota ? ` · ${c.nota}` : ''}</div>
+                                <div style={{ fontSize: 15 }}>{fmtNr(c.index_valoare, info.zec)} <span style={{ fontSize: 12, color: 'var(--text3)' }}>{um}</span></div>
+                                <div style={{ fontSize: 12, color: i && i.consum < 0 ? '#b91c1c' : 'var(--text3)' }}>{i ? `${i.consum >= 0 ? '+' : ''}${fmtNr(i.consum, info.zecConsum)} ${um} în ${i.zile} zile` : 'prima citire'}{c.nota ? ` · ${c.nota}` : ''}</div>
                               </div>
                               {!c.poza_path && c.drive_file_id && <a href={`https://drive.google.com/file/d/${c.drive_file_id}/view`} target="_blank" rel="noreferrer" title="Poza în Drive" style={{ width: 34, height: 34, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#fff', color: 'var(--t1)' }}><Icon name="poza" size={15} /></a>}
                               {c.poza_path && <button onClick={() => deschideFisier(c.poza_path)} title="Vezi poza" style={{ width: 34, height: 34, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#fff', border: 'none', color: 'var(--t1)', cursor: 'pointer' }}><Icon name="poza" size={15} /></button>}
@@ -288,7 +315,7 @@ export default function Utilitati() {
                         {facturiC.map(f => (
                           <div key={f.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', background: 'var(--bg)', borderRadius: 18 }}>
                             <div style={{ flex: 1, minWidth: 0 }}>
-                              <div style={{ fontSize: 15 }}>{fmtNr(f.valoare)} lei <span style={{ fontSize: 12, color: 'var(--text3)' }}>{f.consum != null ? `· ${fmtNr(f.consum, 2)} ${um}` : ''}</span></div>
+                              <div style={{ fontSize: 15 }}>{fmtNr(f.valoare)} lei <span style={{ fontSize: 12, color: 'var(--text3)' }}>{f.consum != null ? `· ${fmtNr(f.consum, info.zecConsum)} ${um}` : ''}</span></div>
                               <div style={{ fontSize: 12, color: 'var(--text3)' }}>
                                 {fmtData(f.data_factura)}{f.nr_factura ? ` · nr. ${f.nr_factura}` : ''}{f.perioada_start ? ` · ${fmtData(f.perioada_start)}–${fmtData(f.perioada_end)}` : ''}
                               </div>
@@ -339,6 +366,13 @@ export default function Utilitati() {
                   <div><label style={lbl}>Serie contor</label><input style={inp} value={form.serie_contor || ''} onChange={e => setForm({ ...form, serie_contor: e.target.value })} /></div>
                 </div>
                 <div><label style={lbl}>Cod loc consum (CLC / POD)</label><input style={inp} value={form.cod_loc_consum || ''} onChange={e => setForm({ ...form, cod_loc_consum: e.target.value })} /></div>
+                <div style={{ fontSize: 12, color: 'var(--text3)', marginTop: 4 }}>Transmiterea indexului (se completează singur din ultima factură)</div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                  <div><label style={lbl}>De la</label><input type="date" style={inp} value={form.autocitire_start || ''} onChange={e => setForm({ ...form, autocitire_start: e.target.value })} /></div>
+                  <div><label style={lbl}>Până la</label><input type="date" style={inp} value={form.autocitire_end || ''} onChange={e => setForm({ ...form, autocitire_end: e.target.value })} /></div>
+                  <div><label style={lbl}>Cod autocitire</label><input style={inp} value={form.cod_autocitire || ''} onChange={e => setForm({ ...form, cod_autocitire: e.target.value })} /></div>
+                  <div><label style={lbl}>Telefon autocitire</label><input style={inp} value={form.tel_autocitire || ''} onChange={e => setForm({ ...form, tel_autocitire: e.target.value })} /></div>
+                </div>
               </div>
             )}
 
@@ -346,7 +380,7 @@ export default function Utilitati() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                   <div><label style={lbl}>Data citirii</label><input type="date" style={inp} value={form.data || ''} onChange={e => setForm({ ...form, data: e.target.value })} /></div>
-                  <div><label style={lbl}>Index ({um})</label><input inputMode="decimal" style={inp} value={form.index_valoare ?? ''} onChange={e => setForm({ ...form, index_valoare: e.target.value })} placeholder={ultima ? `ultima: ${fmtNr(ultima.index_valoare, 3)}` : 'ex: 1234,567'} /></div>
+                  <div><label style={lbl}>Index ({um})</label><input inputMode="decimal" style={inp} value={form.index_valoare ?? ''} onChange={e => setForm({ ...form, index_valoare: e.target.value })} placeholder={ultima ? `ultima: ${fmtNr(ultima.index_valoare, info.zec)}` : info.zec ? 'ex: 1234,567' : 'ex: 20131'} /></div>
                 </div>
                 <div><label style={lbl}>Poza contorului {form.poza_path ? '(ai deja una; alege alta ca s-o înlocuiești)' : ''}</label><input type="file" accept="image/*" onChange={e => setFisier(e.target.files?.[0] || null)} style={{ ...inp, padding: '10px 14px' }} /></div>
                 <div><label style={lbl}>Notă (opțional)</label><input style={inp} value={form.nota || ''} onChange={e => setForm({ ...form, nota: e.target.value })} placeholder="ex: autocitire trimisă la furnizor" /></div>
@@ -370,6 +404,7 @@ export default function Utilitati() {
                 {form.pdf_nou && (
                   <div style={{ fontSize: 12, color: 'var(--text2)', display: 'flex', flexDirection: 'column', gap: 6 }}>
                     {(form.index_vechi != null || form.serie_contor) && <div>Din factură: {form.serie_contor ? `contor ${form.serie_contor} · ` : ''}{form.index_vechi != null ? `index ${fmtNr(form.index_vechi, 0)} → ${fmtNr(form.index_nou, 0)}` : ''}{form.consum_kwh ? ` · ${fmtNr(form.consum_kwh, 0)} kWh` : ''}{form.total_de_plata && form.total_de_plata !== Number(form.valoare) ? ` · total de plată cu sold ${fmtNr(form.total_de_plata)} lei` : ''}</div>}
+                    {form.autocitire_start && <div>Transmitere index: {fmtData(form.autocitire_start)} - {fmtData(form.autocitire_end)}{form.cod_autocitire ? ` · cod ${form.cod_autocitire}` : ''} (se trece la contor)</div>}
                     <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}><input type="checkbox" checked={optiuni.citire} onChange={e => setOptiuni({ ...optiuni, citire: e.target.checked })} />Adaugă indexul din factură ca citire ({fmtData(form.perioada_end)})</label>
                     <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}><input type="checkbox" checked={optiuni.drive} onChange={e => setOptiuni({ ...optiuni, drive: e.target.checked })} />Salvează și o copie în Drive (debifează dacă e deja acolo)</label>
                   </div>
