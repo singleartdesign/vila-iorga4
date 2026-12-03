@@ -240,11 +240,11 @@ export default function Utilitati() {
                 {(() => {
                   const tc = termenCitire(contor)
                   if (!tc) return <div style={{ ...card, fontSize: 13, color: 'var(--text3)' }}>Încarcă o factură PDF și îți arăt aici când trebuie transmis indexul.</div>
-                  const culoareT = tc.urgent ? '#ffb37a' : 'var(--t1)'
+                  const culoareT = tc.urgent ? '#c2410c' : 'var(--t1)'
                   return (
-                    <div style={{ ...card, display: 'flex', gap: 14, alignItems: 'center', border: tc.urgent ? '1.5px solid rgba(255,150,90,0.55)' : card.border, boxShadow: tc.urgent ? '0 0 40px rgba(255,120,60,0.18), var(--shadow)' : undefined }}>
+                    <div style={{ ...card, display: 'flex', gap: 14, alignItems: 'center', border: tc.urgent ? '1.5px solid #f0a274' : card.border }}>
                       <div style={{ width: 64, flexShrink: 0, textAlign: 'center' }}>
-                        <div className="cifre" style={{ fontSize: 40, lineHeight: 1, color: culoareT }}>{tc.zile}</div>
+                        <div style={{ fontSize: 30, lineHeight: 1, color: culoareT }}>{tc.zile}</div>
                         <div style={{ fontSize: 11, color: 'var(--text3)' }}>{tc.zile === 1 ? 'zi' : 'zile'}{tc.deschis ? ' rămase' : ' până'}</div>
                       </div>
                       <div style={{ flex: 1, minWidth: 0 }}>
@@ -273,15 +273,15 @@ export default function Utilitati() {
                 )}
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 10 }}>
-                  <div className="tila" style={{ ...card, minHeight: 130, padding: 18 }}>
-                    <div data-sub style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: '.06em' }}>Ultima citire</div>
-                    <div style={{ fontSize: 30, marginTop: 10, lineHeight: 1.05 }}><span className="cifre">{ultima ? fmtNr(ultima.index_valoare, info.zec) : '-'}</span> <span data-sub style={{ fontSize: 13 }}>{um}</span></div>
-                    <div data-sub style={{ fontSize: 12, marginTop: 6 }}>{ultima ? fmtData(ultima.data) : 'nicio citire încă'}</div>
+                  <div style={card}>
+                    <div style={{ fontSize: 11, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '.04em' }}>Ultima citire</div>
+                    <div style={{ fontSize: 24, color: 'var(--t1)' }}>{ultima ? fmtNr(ultima.index_valoare, info.zec) : '-'} <span style={{ fontSize: 13, color: 'var(--text3)' }}>{um}</span></div>
+                    <div style={{ fontSize: 12, color: 'var(--text3)' }}>{ultima ? fmtData(ultima.data) : 'nicio citire încă'}</div>
                   </div>
-                  <div className="tila-2" style={{ ...card, minHeight: 130, padding: 18 }}>
-                    <div data-sub style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: '.06em' }}>Consum de la citirea anterioară</div>
-                    <div style={{ fontSize: 30, marginTop: 10, lineHeight: 1.05 }}><span className="cifre">{ivUltim ? fmtNr(ivUltim.consum, info.zecConsum) : '-'}</span> <span data-sub style={{ fontSize: 13 }}>{um}</span></div>
-                    <div data-sub style={{ fontSize: 12, marginTop: 6 }}>{ivUltim ? `${ivUltim.zile} zile · ${fmtNr(ivUltim.pe_zi, 2)} ${um}/zi` : 'ai nevoie de 2 citiri'}</div>
+                  <div style={card}>
+                    <div style={{ fontSize: 11, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '.04em' }}>Consum de la citirea anterioară</div>
+                    <div style={{ fontSize: 24, color: 'var(--t1)' }}>{ivUltim ? fmtNr(ivUltim.consum, info.zecConsum) : '-'} <span style={{ fontSize: 13, color: 'var(--text3)' }}>{um}</span></div>
+                    <div style={{ fontSize: 12, color: 'var(--text3)' }}>{ivUltim ? `${ivUltim.zile} zile · ${fmtNr(ivUltim.pe_zi, 2)} ${um}/zi` : 'ai nevoie de 2 citiri'}</div>
                   </div>
                   <div style={card}>
                     <div style={{ fontSize: 11, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '.04em' }}>Facturi {anCurent}</div>

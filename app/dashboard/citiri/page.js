@@ -272,7 +272,7 @@ export default function Citiri() {
 
             {/* CHECKBOX CONTOR NOU */}
             {esteAdmin && <div onClick={() => setFormData({...formData, contor_nou: !formData.contor_nou})}
-              style={{display:'flex',alignItems:'center',gap:10,padding:'10px 14px',background:formData.contor_nou?'rgba(251,146,60,0.13)':'var(--bg)',borderRadius:10,border:`1.5px solid ${formData.contor_nou?'#f97316':'var(--border)'}`,marginBottom:14,cursor:'pointer'}}>
+              style={{display:'flex',alignItems:'center',gap:10,padding:'10px 14px',background:formData.contor_nou?'#fff7ed':'var(--bg)',borderRadius:10,border:`1.5px solid ${formData.contor_nou?'#f97316':'var(--border)'}`,marginBottom:14,cursor:'pointer'}}>
               <div style={{width:20,height:20,borderRadius:5,border:`2px solid ${formData.contor_nou?'#f97316':'var(--border)'}`,background:formData.contor_nou?'#f97316':'#fff',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0}}>
                 {formData.contor_nou && <span style={{color:'#fff',fontSize:13,fontWeight:600}}>✓</span>}
               </div>

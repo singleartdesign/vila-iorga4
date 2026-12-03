@@ -1,84 +1,33 @@
+@import url('https://fonts.googleapis.com/css2?family=Questrial&display=swap');
 
-/* Stil „Desert”: dune estompate, panouri de sticla, butoane pastila deschise, grafice aerisite.
-   Culorile urmeaza domeniul: apa = albastru, gaz = portocaliu, curent = verde. */
 :root {
-  color-scheme: dark;
-  /* apa (implicit): albastru de noapte */
-  --c1: #0a1a2a; --c2: #15466e; --c3: #0c2338; --c4: #060f18;
-  --d1a: #6cc3e0; --d1b: #2b77a8; --d1c: #0f3a5c;
-  --d2a: #3f95bd; --d2b: #1a5078; --d2c: #0a2236;
-  --d3a: #1f5478; --d3b: #081624;
-  --linie: #a8e8f5;
-  --fond: #061019;
-  --tint: 205 240 255;                       /* sticla deschisa (r g b) */
-  --panou: rgba(14,42,64,0.55);
-  --tila-a: rgba(42,104,146,0.6); --tila-b: rgba(14,40,62,0.62);
-  --tila2-a: rgba(58,132,170,0.58); --tila2-b: rgba(18,52,78,0.62);
-  --tila3-a: rgba(30,78,112,0.6); --tila3-b: rgba(10,30,48,0.62);
-  --umbra: 4 14 24;
-  --btn: linear-gradient(180deg, #c8f1fb 0%, #86d6ec 100%);
-  --btn-solid: #86d6ec; --btn-text: #06202f; --btn-cerc: #06202f;
-  --t1: #d2f3fb; --t2: #86d6ec; --t3: #a8e8f5; --t4: #e2f8fd;
-  --t5: rgba(134,214,236,0.45); --t6: rgba(134,214,236,0.24); --t7: rgba(134,214,236,0.12);
-  --l1: #eef9fc; --l2: #b8dcf0; --l3: #dff2fa;
-  --text: #eef8fb; --text2: rgba(226,244,250,0.74); --text3: rgba(226,244,250,0.5);
-  --nav-bg: rgba(6,18,28,0.72);
-  --sheet: rgba(8,24,38,0.94);
-  --hdr: rgba(8,24,38,0.8);
-}
-html[data-zona="gaz"] {
-  --c1: #2a1a10; --c2: #6b4022; --c3: #3a2414; --c4: #1a100a;
-  --d1a: #e3a060; --d1b: #b8692f; --d1c: #5a3016;
-  --d2a: #c47a3c; --d2b: #7a431d; --d2c: #2e1a0d;
-  --d3a: #8a5128; --d3b: #1f130b;
-  --linie: #f3c48a; --fond: #1a100a;
-  --tint: 255 236 214;
-  --panou: rgba(58,34,19,0.55);
-  --tila-a: rgba(120,72,38,0.62); --tila-b: rgba(62,36,20,0.62);
-  --tila2-a: rgba(150,92,46,0.6); --tila2-b: rgba(74,42,22,0.62);
-  --tila3-a: rgba(96,58,32,0.62); --tila3-b: rgba(48,28,16,0.62);
-  --umbra: 20 10 4;
-  --btn: linear-gradient(180deg, #f8d4a2 0%, #f0b878 100%);
-  --btn-solid: #f0b878; --btn-text: #2a170b; --btn-cerc: #2a170b;
-  --t1: #f6dcc0; --t2: #f0b878; --t3: #f3c48a; --t4: #fbe6cf;
-  --t5: rgba(240,184,120,0.45); --t6: rgba(240,184,120,0.24); --t7: rgba(240,184,120,0.12);
-  --l1: #fbf1e6; --l2: #e9c9a4; --l3: #f6e3cd;
-  --text: #fbf3ea; --text2: rgba(251,236,220,0.74); --text3: rgba(251,236,220,0.5);
-  --nav-bg: rgba(30,18,10,0.72); --sheet: rgba(40,24,14,0.94); --hdr: rgba(36,21,12,0.8);
-}
-html[data-zona="electricitate"] {
-  --c1: #0b1a0e; --c2: #2d5a2a; --c3: #14301a; --c4: #08130a;
-  --d1a: #b6d86a; --d1b: #6fa43a; --d1c: #2f5a1c;
-  --d2a: #8dbb4c; --d2b: #4a7a2a; --d2c: #1a3312;
-  --d3a: #3f6a2a; --d3b: #0c180a;
-  --linie: #dcf59e; --fond: #08130a;
-  --tint: 230 250 210;
-  --panou: rgba(24,50,24,0.55);
-  --tila-a: rgba(70,122,50,0.6); --tila-b: rgba(24,50,24,0.62);
-  --tila2-a: rgba(96,150,60,0.58); --tila2-b: rgba(30,62,28,0.62);
-  --tila3-a: rgba(52,96,40,0.6); --tila3-b: rgba(16,36,16,0.62);
-  --umbra: 6 16 6;
-  --btn: linear-gradient(180deg, #e8f8b4 0%, #c6e77c 100%);
-  --btn-solid: #c6e77c; --btn-text: #13240a; --btn-cerc: #13240a;
-  --t1: #e3f6c4; --t2: #c6e77c; --t3: #d6f0a0; --t4: #eefbd8;
-  --t5: rgba(198,231,124,0.45); --t6: rgba(198,231,124,0.24); --t7: rgba(198,231,124,0.12);
-  --l1: #f3fbe8; --l2: #cfe6b0; --l3: #e6f6d2;
-  --text: #f4fbec; --text2: rgba(236,248,222,0.74); --text3: rgba(236,248,222,0.5);
-  --nav-bg: rgba(8,20,8,0.72); --sheet: rgba(12,28,12,0.94); --hdr: rgba(12,28,12,0.8);
-}
-:root {
-  --l4: rgb(var(--tint) / 0.4); --l5: rgb(var(--tint) / 0.14); --l6: rgb(var(--tint) / 0.08); --l7: rgb(var(--tint) / 0.05);
-  --glass: rgb(var(--tint) / 0.07); --glass-strong: rgb(var(--tint) / 0.11);
-  --bg: rgb(var(--tint) / 0.05); --surface: rgb(var(--tint) / 0.07); --surface2: rgb(var(--tint) / 0.1);
-  --card: var(--panou);
-  --warn-bg: rgba(251,146,60,0.15); --err-bg: rgba(248,113,113,0.14);
-  --blur: blur(26px) saturate(140%);
-  --border: rgb(var(--tint) / 0.1);
-  --shadow: 0 24px 60px rgb(var(--umbra) / 0.45), inset 0 1px 0 rgb(var(--tint) / 0.08);
-  --r: 26px; --r-sm: 18px;
-  --font: 'Inter Variable', 'Inter', 'Helvetica Neue', Helvetica, Arial, system-ui, sans-serif;
-  --font-display: 'Inter Variable', 'Inter', 'Helvetica Neue', Helvetica, Arial, system-ui, sans-serif;
-  --font-cifre: 'Inter Variable', 'Inter', system-ui, sans-serif;
+  /* accent: de la turcoaz la bleumarin */
+  --t1: #0b2545; --t2: #1a9fb0; --t3: #3fc1c9; --t4: #8fdde0;
+  --t5: rgba(63,193,201,0.40); --t6: rgba(143,221,224,0.40); --t7: rgba(214,243,244,0.48);
+  /* neutre reci */
+  --l1: #0b2545; --l2: #234266; --l3: #13345a; --l4: #8aa0b3;
+  --l5: rgba(200,218,230,0.7); --l6: rgba(226,236,242,0.55); --l7: rgba(255,255,255,0.42);
+
+  /* sticla */
+  --glass: rgba(255,255,255,0.42);
+  --glass-strong: rgba(255,255,255,0.62);
+  --bg: rgba(255,255,255,0.34);
+  --surface: rgba(255,255,255,0.48);
+  --surface2: rgba(255,255,255,0.58);
+  --card: rgba(255,255,255,0.38);
+  --sheet: rgba(240,247,250,0.80);
+  --warn-bg: rgba(255,237,213,0.66);
+  --err-bg: rgba(254,226,226,0.72);
+  --blur: blur(24px) saturate(160%);
+
+  --text: #0b2545; --text2: #3c556e; --text3: #7d8c97;
+  --border: rgba(255,255,255,0.75);
+  --shadow: 0 14px 40px rgba(11,37,69,0.12), inset 0 1px 0 rgba(255,255,255,0.75);
+  --r: 30px; --r-sm: 20px;
+  --btn: #0b2545;
+  --hdr: radial-gradient(120% 170% at 90% -20%, rgba(63,193,201,0.55) 0%, rgba(63,193,201,0) 55%), rgba(11,37,69,0.80);
+  --font: 'Questrial', 'Helvetica Neue', Helvetica, Arial, system-ui, sans-serif;
+  --font-display: 'Questrial', 'Helvetica Neue', Helvetica, Arial, system-ui, sans-serif;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -86,18 +35,40 @@ html, body { min-height: 100%; }
 body {
   font-family: var(--font);
   color: var(--text);
-  background: var(--fond);
+  background: #dcebef;
+  background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
   letter-spacing: -0.005em;
 }
 
-/* fundalul: dune estompate, cu miscare foarte lenta */
-.fundal-apa { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; background: var(--fond); }
+/* zone: culorile se schimba dupa contorul in care esti (apa = albastru, implicit) */
+:root { --nav-bg: rgba(11,37,69,0.86); --fundal-filtru: none; }
+html[data-zona="gaz"] {
+  --t1: #4a1d06; --t2: #e8742a; --t3: #f5a05c; --t4: #fbc99a;
+  --t5: rgba(245,160,92,0.40); --t6: rgba(251,201,154,0.40); --t7: rgba(254,231,208,0.50);
+  --l1: #4a1d06; --l2: #6b3414; --l3: #5a2a0e; --text: #3b1a08; --text2: #6b4a36;
+  --btn: #4a1d06; --nav-bg: rgba(74,29,6,0.86);
+  --fundal-filtru: hue-rotate(-165deg) saturate(1.15);
+}
+html[data-zona="electricitate"] {
+  --t1: #0b3b2a; --t2: #1fa36b; --t3: #4cc38a; --t4: #9be3bf;
+  --t5: rgba(76,195,138,0.40); --t6: rgba(155,227,191,0.40); --t7: rgba(214,245,229,0.50);
+  --l1: #0b3b2a; --l2: #1d5540; --l3: #134a35; --text: #0b2f22; --text2: #3d6153;
+  --btn: #0b3b2a; --nav-bg: rgba(11,59,42,0.86);
+  --fundal-filtru: hue-rotate(-50deg) saturate(1.1);
+}
+
+/* fundalul cu apa (app/FundalApa.js) */
+.fundal-apa { position: fixed; inset: 0; z-index: -1; pointer-events: none; filter: var(--fundal-filtru, none); transition: filter .6s ease; }
 .fundal-apa svg { display: block; }
-.fd-duna-a { animation: duna 30s ease-in-out infinite alternate; }
-.fd-duna-b { animation: duna 40s ease-in-out infinite alternate-reverse; }
-@keyframes duna { to { transform: translateX(-60px); } }
-.fd-vignieta { position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 30%, transparent 40%, rgb(var(--umbra) / 0.7) 100%); }
+.fa-plutire { animation: plutire 9s ease-in-out infinite alternate; transform-box: fill-box; }
+.fa-plutire-lenta { animation: plutire 14s ease-in-out infinite alternate-reverse; transform-box: fill-box; }
+.fa-val-a { animation: val 18s ease-in-out infinite alternate; }
+.fa-val-b { animation: val 24s ease-in-out infinite alternate-reverse; }
+.fa-bulita { animation: bulita 18s linear infinite; transform-box: fill-box; }
+@keyframes plutire { from { transform: translateY(0); } to { transform: translateY(-26px); } }
+@keyframes val { from { transform: translateX(0); } to { transform: translateX(-180px); } }
+@keyframes bulita { 0% { transform: translateY(0); opacity: 0; } 10% { opacity: 1; } 80% { opacity: .8; } 100% { transform: translateY(-1300px); opacity: 0; } }
 
 /* efect de sticla pe orice element care foloseste fundalurile translucide */
 [style*="var(--card)"], [style*="var(--glass)"], [style*="var(--surface"], [style*="var(--sheet)"],
@@ -110,37 +81,8 @@ body {
   border: 1px solid var(--border);
 }
 
-/* adaptare pentru culorile deschise scrise direct in pagini (fundal alb, text bleumarin) */
-[style*="background: rgb(255, 255, 255)"], [style*="background-color: rgb(255, 255, 255)"] { background: rgb(var(--tint) / 0.12) !important; }
-[style*="background: rgba(255, 255, 255, 0."] { background: rgb(var(--tint) / 0.08) !important; }
-[style*="border: 1px solid rgba(255, 255, 255, 0."], [style*="border: 1.5px solid rgba(255, 255, 255"] { border-color: rgb(var(--tint) / 0.1) !important; }
-[style^="color: rgb(11, 37, 69)"], [style*="; color: rgb(11, 37, 69)"], [style*=" color: rgb(29, 28, 27)"], [style^="color: rgb(29, 28, 27)"] { color: var(--text) !important; }
-[style*="color: rgb(185, 28, 28)"] { color: #fca5a5 !important; }
-[style*="color: rgb(194, 65, 12)"], [style*="color: rgb(180, 83, 9)"], [style*="color: rgb(154, 52, 18)"], [style*="color: rgb(124, 45, 18)"] { color: #fdba74 !important; }
-[style*="background: rgb(255, 244, 236)"] { background: rgba(251,146,60,0.12) !important; }
-[style*="1.5px solid rgb(240, 162, 116)"] { border-color: rgba(251,146,60,0.45) !important; }
-
-/* panouri evidentiate: sticla calda, putin mai luminoasa, cu reflex sus */
-.tila, .tila-2, .tila-3 {
-  position: relative; overflow: hidden; isolation: isolate;
-  border-radius: 26px !important; color: var(--text) !important;
-  border: 1px solid rgb(var(--tint) / 0.14) !important;
-  background: linear-gradient(180deg, var(--tila-a) 0%, var(--tila-b) 100%) !important;
-  box-shadow: 0 24px 60px rgb(var(--umbra) / 0.45), inset 0 1px 0 rgb(var(--tint) / 0.16) !important;
-  -webkit-backdrop-filter: blur(26px) saturate(140%) !important; backdrop-filter: blur(26px) saturate(140%) !important;
-}
-.tila-2 { background: linear-gradient(180deg, var(--tila2-a) 0%, var(--tila2-b) 100%) !important; }
-.tila-3 { background: linear-gradient(180deg, var(--tila3-a) 0%, var(--tila3-b) 100%) !important; }
-.tila::after, .tila-2::after, .tila-3::after {
-  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
-  background-image: radial-gradient(rgb(var(--tint) / 0.16) 1px, transparent 1.4px); background-size: 14px 14px;
-  -webkit-mask-image: linear-gradient(180deg, transparent 45%, #000 100%); mask-image: linear-gradient(180deg, transparent 45%, #000 100%);
-}
-.tila [data-sub], .tila-2 [data-sub], .tila-3 [data-sub] { color: var(--text3) !important; }
-.cifre { font-family: var(--font-cifre) !important; font-weight: 400 !important; letter-spacing: -0.02em; font-feature-settings: 'tnum' 1; }
-
 /* aparitie lina a cardurilor */
-[style*="background:var(--card)"], [style*="background: var(--card)"], .tila, .tila-2, .tila-3 {
+[style*="background:var(--card)"], [style*="background: var(--card)"] {
   animation: apare .5s cubic-bezier(.2,.8,.2,1) both;
 }
 [style*="var(--sheet)"] { animation: urca .35s cubic-bezier(.2,.8,.2,1) both; }
@@ -148,45 +90,39 @@ body {
 @keyframes urca { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
 
 input, textarea, select, button { font-family: var(--font); }
-input, textarea, select { background-color: rgb(var(--tint) / 0.07) !important; color: var(--text) !important; border-color: rgb(var(--tint) / 0.12) !important; }
-input::placeholder, textarea::placeholder { color: rgba(235,235,245,0.35); }
-select option { background: var(--c3); color: var(--text); }
-input[type=date] { color-scheme: dark; }
-input:focus, textarea:focus, select:focus { outline: none; border-color: var(--t2) !important; box-shadow: 0 0 0 4px var(--t6); }
-button, a { transition: transform .15s ease, opacity .15s ease, box-shadow .2s ease, background-color .2s ease, filter .2s ease; }
-button:hover:not(:disabled) { filter: brightness(1.08); }
+input, textarea, select { background-color: rgba(255,255,255,0.5); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+input:focus, textarea:focus, select:focus { outline: none; border-color: var(--t3) !important; box-shadow: 0 0 0 4px rgba(63,193,201,0.22); }
+button, a { transition: transform .15s ease, opacity .15s ease, box-shadow .2s ease, background-color .2s ease; }
+button:hover:not(:disabled) { box-shadow: 0 6px 18px rgba(11,37,69,0.12); }
 
-/* pastile rotunde */
+/* butoane ca in exemplu: pastile rotunde */
 button, .btn-cta { border-radius: 999px !important; }
 input:not([type=checkbox]):not([type=radio]):not([type=file]), select { border-radius: 999px !important; padding-left: 16px !important; }
 textarea { border-radius: 22px !important; }
 
-/* butonul principal: pastila crem, ca „Send safe route” */
+/* butonul principal: pastila inchisa + cerc lipit cu sageata */
 .btn-cta {
-  position: relative; isolation: isolate; overflow: hidden;
+  position: relative; isolation: isolate;
   display: flex !important; align-items: center; justify-content: flex-start;
-  min-height: 52px; padding: 0 60px 0 22px !important;
-  background: var(--btn) !important; border: none !important;
-  box-shadow: 0 12px 30px rgb(var(--umbra) / 0.4), inset 0 1px 0 rgba(255,255,255,0.7) !important;
-  color: var(--btn-text) !important; font-weight: 600 !important; font-size: 15px !important; text-align: left !important;
+  min-height: 52px; padding: 0 74px 0 24px !important;
+  background: transparent !important; border: none !important; box-shadow: none !important;
+  color: #fff !important; font-weight: 500 !important; font-size: 15px !important; text-align: left !important;
+}
+.btn-cta::before {
+  content: ''; position: absolute; z-index: -1; left: 0; top: 0; bottom: 0; right: 40px;
+  border-radius: 999px; background: var(--btn);
 }
 .btn-cta::after {
-  content: '↗'; position: absolute; right: 7px; top: 50%; transform: translateY(-50%);
-  width: 38px; height: 38px; border-radius: 50%; background: var(--btn-cerc); color: var(--btn-solid);
-  display: flex; align-items: center; justify-content: center; font-size: 16px; line-height: 1;
-  transition: transform .2s ease;
+  content: '›'; position: absolute; z-index: -1; right: 0; top: 50%; transform: translateY(-50%);
+  width: 54px; height: 54px; border-radius: 50%; background: var(--btn);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px; line-height: 1; padding-bottom: 3px; color: #fff;
+  transition: transform .2s ease, background-color .2s ease;
 }
-.btn-cta:hover:not(:disabled)::after { transform: translateY(-50%) rotate(45deg); }
-.btn-cta:disabled { opacity: .55; }
+.btn-cta:hover:not(:disabled)::after { transform: translateY(-50%) translateX(3px); background: var(--t2); }
+.btn-cta:hover:not(:disabled) { box-shadow: none; }
+.btn-cta:disabled { opacity: .6; }
 button:active { transform: scale(0.97); }
-
-/* butoanele pline (background: var(--btn)) au text inchis pe crem */
-[style*="background: var(--btn)"]:not(.btn-cta) { color: var(--btn-text) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,0.6), 0 8px 20px rgb(var(--umbra) / 0.3); }
-[style*="background: var(--btn)"]:not(.btn-cta) * { color: var(--btn-text) !important; }
-
-/* bara de derulare discreta */
-::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 8px; }
 
 /* indicator de incarcare */
 .rotire { animation: rotire .8s linear infinite; }
@@ -198,6 +134,6 @@ button:active { transform: scale(0.97); }
 
 @media print {
   .fundal-apa { display: none; }
-  body { background: #fff; color: #000; }
+  body { background: #fff; }
   [style*="var(--card)"], [style*="var(--glass)"] { backdrop-filter: none; -webkit-backdrop-filter: none; animation: none; box-shadow: none; }
 }

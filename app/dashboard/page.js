@@ -210,15 +210,15 @@ export default function Dashboard() {
         ))}
 
         {lunaActuala && (
-          <div className="tila" style={{padding:'20px 20px 18px',display:'flex',justifyContent:'space-between',alignItems:'flex-end',minHeight:150}}>
+          <div style={{background:'linear-gradient(135deg,var(--t7),var(--l7))',border:'1.5px solid var(--t5)',borderRadius:'var(--r)',padding:'14px 16px',display:'flex',justifyContent:'space-between',alignItems:'center'}}>
             <div>
-              <div data-sub style={{fontSize:12,letterSpacing:'.08em',marginBottom:6}}>LUNA CURENTĂ</div>
-              <div style={{fontSize:22,fontFamily:'var(--font-display)'}}>{lunaNume}</div>
-              <div data-sub style={{fontSize:12,marginTop:4}}>{lunaActuala.consum_facturat} mc · {lunaActuala.pret_per_mc?.toFixed(2)} RON/mc</div>
+              <div style={{fontSize:12,color:'var(--text3)',fontWeight:600,marginBottom:3}}>LUNA CURENTA</div>
+              <div style={{fontSize:18,fontWeight:600,color:'var(--text)',fontFamily:'var(--font-display)'}}>{lunaNume}</div>
+              <div style={{fontSize:12,color:'var(--text2)',marginTop:2}}>{lunaActuala.consum_facturat} mc · {lunaActuala.pret_per_mc?.toFixed(2)} RON/mc</div>
             </div>
             <div style={{textAlign:'right'}}>
-              <div className="cifre" style={{fontSize:40,lineHeight:1}}>{totalFactura.toFixed(2)}</div>
-              <div data-sub style={{fontSize:11,marginTop:4}}>RON total factură</div>
+              <div style={{fontSize:22,fontWeight:600,color:'var(--l2)',fontFamily:'var(--font-display)'}}>{totalFactura.toFixed(2)}</div>
+              <div style={{fontSize:11,color:'var(--text3)'}}>RON total factura</div>
             </div>
           </div>
         )}
@@ -229,10 +229,10 @@ export default function Dashboard() {
             {label:'Restante',val:totalRestant.toFixed(0),unit:'RON',color:nrRestante>0?'#f97316':'var(--t1)'},
             !(Number(lunaActuala?.consum_facturat) > 0) ? {label:'Factura', val:'in asteptare', unit:'', color:'var(--text3)'} : {label: pierdere > 0.005 ? 'Contor general peste apometre' : pierdere < -0.005 ? 'Apometre peste contor general' : 'Contor general = apometre', val:(pierdere > 0.005 ? '+' : pierdere < -0.005 ? '−' : '')+Math.abs(pierdere).toFixed(2),unit:'mc',color:Math.abs(pierdere) > 0.005 ? '#f97316' : 'var(--t1)'},
             {label:'Citiri',val:`${citiri.length}/5`,unit:'introduse',color:'var(--l2)'},
-          ].map((s, i) => (
-            <div key={s.label} className={i === 0 ? 'tila-2' : i === 3 ? 'tila-3' : undefined} style={{background:'var(--card)',backdropFilter:'blur(20px)',WebkitBackdropFilter:'blur(20px)',borderRadius:'var(--r)',padding:'16px 18px',boxShadow:'var(--shadow)',border:'1px solid var(--border)',minHeight:104}}>
-              <div data-sub style={{fontSize:10,color:'var(--text3)',fontWeight:500,textTransform:'uppercase',letterSpacing:0.6,marginBottom:8}}>{s.label}</div>
-              <div style={{fontSize:28,color:s.color,fontFamily:'var(--font-display)'}}><span className={/^[−+\d./ ]+$/.test(String(s.val)) ? 'cifre' : undefined}>{s.val}</span> <span data-sub style={{fontSize:12,color:'var(--text3)',fontWeight:500}}>{s.unit}</span></div>
+          ].map(s => (
+            <div key={s.label} style={{background:'var(--card)',backdropFilter:'blur(20px)',WebkitBackdropFilter:'blur(20px)',borderRadius:'var(--r)',padding:'14px 16px',boxShadow:'var(--shadow)',border:'1px solid var(--border)'}}>
+              <div style={{fontSize:10,color:'var(--text3)',fontWeight:500,textTransform:'uppercase',letterSpacing:0.5,marginBottom:6}}>{s.label}</div>
+              <div style={{fontSize:22,fontWeight:600,color:s.color,fontFamily:'var(--font-display)'}}>{s.val} <span style={{fontSize:12,color:'var(--text3)',fontWeight:500}}>{s.unit}</span></div>
             </div>
           ))}
         </div>
@@ -247,7 +247,7 @@ export default function Dashboard() {
               const platit = plata?.suma_platita||0
               const rest = Math.max(0, Math.round(((Number(calc.suma_calculata)||0)+(Number(plata?.sold_anterior)||0)-platit)*100)/100)
               const status = !(Number(lunaActuala?.consum_facturat) > 0) ? 'asteapta' : rest===0?'platit':platit>0?'partial':'neplatit'
-              const c = {platit:{border:'var(--t2)',text:'var(--t1)',label:'Platit'},partial:{border:'var(--l4)',text:'var(--l2)',label:'Partial'},neplatit:{border:'rgba(251,146,60,0.55)',text:'#f97316',label:'Neplatit'},asteapta:{border:'var(--border)',text:'var(--text3)',label:'Asteapta factura'}}[status]
+              const c = {platit:{border:'var(--t2)',text:'var(--t1)',label:'Platit'},partial:{border:'var(--l4)',text:'var(--l2)',label:'Partial'},neplatit:{border:'#fed7aa',text:'#f97316',label:'Neplatit'},asteapta:{border:'var(--border)',text:'var(--text3)',label:'Asteapta factura'}}[status]
               return (
                 <div key={calc.id} style={{display:'flex',alignItems:'center',gap:10,padding:'10px 12px',background:'var(--bg)',borderRadius:'var(--r-sm)',borderLeft:`3px solid ${c.border}`}}>
                   <Avatar url={avatare[calc.apartament_id]} nume={calc.apartamente.proprietar_nume} size={38} color={CULORI[i%5]} />
