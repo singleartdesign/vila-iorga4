@@ -57,7 +57,7 @@ export default function Facturi() {
   async function selecteaza(luna) {
     setLunaActuala(luna)
     setForm(formDin(luna))
-    const { data: c } = await supabase.from('citiri').select('*, apartamente(numar)').eq('luna_id', luna.id)
+    const { data: c } = await supabase.from('citiri').select('*, apartamente(numar, proprietar_nume)').eq('luna_id', luna.id)
     setCitiri(c || [])
   }
 
@@ -320,13 +320,14 @@ export default function Facturi() {
               const trimite = async (doarLipsa) => {
                 const lista = cuPoza.filter(c => !doarLipsa || !c.drive_file_id)
                 if (!lista.length) return
-                setDriveProgres({ gata: 0, total: lista.length }); setMsg('')
+                const eticheta = c => `Ap. ${c.apartamente?.numar ?? c.apartament_id}${c.apartamente?.proprietar_nume ? ' ' + c.apartamente.proprietar_nume.split(' ')[0] : ''}`
+                setMsg('')
                 let ok = 0, err = ''
-                for (const c of lista) {
+                for (const [i, c] of lista.entries()) {
+                  setDriveProgres({ gata: i, total: lista.length, acum: eticheta(c) })
                   const r = await fetch('/api/drive-upload', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ luna_id: lunaActuala.id, apartament_id: c.apartament_id }) })
                   const j = await r.json().catch(() => ({}))
-                  if (j.ok) ok++; else err = j.error || r.statusText
-                  setDriveProgres({ gata: ok, total: lista.length })
+                  if (j.ok) ok++; else err = `${eticheta(c)}: ${j.error || r.statusText}`
                 }
                 setDriveProgres(null)
                 if (ok < lista.length) { setMsg(`${ok} din ${lista.length} poze salvate. Eroare: ${err}`); setMsgType('error') }
@@ -336,7 +337,7 @@ export default function Facturi() {
               if (driveProgres) return (
                 <div style={{width:'100%',padding:'12px 16px',marginBottom:10,borderRadius:999,background:'var(--glass)',border:'1.5px solid var(--border)',color:'var(--text2)',fontSize:13,display:'flex',alignItems:'center',gap:10}}>
                   <span className="rotire" style={{width:16,height:16,borderRadius:'50%',border:'2px solid var(--t4)',borderTopColor:'var(--t1)',display:'inline-block'}} />
-                  Se salvează în Drive... {driveProgres.gata}/{driveProgres.total}
+                  Se salvează în Drive {driveProgres.gata + 1}/{driveProgres.total}: {driveProgres.acum}
                 </div>
               )
               if (toate) return (
