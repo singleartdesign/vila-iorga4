@@ -34,6 +34,8 @@ export default function Facturi() {
   const [driveProgres, setDriveProgres] = useState(null)
   const [citesc, setCitesc] = useState(false)
   const [facturaCitita, setFacturaCitita] = useState(false)
+  const [copieDrive, setCopieDrive] = useState(true)
+  useEffect(() => { try { if (localStorage.getItem('copieDrive') === '0') setCopieDrive(false) } catch {} }, [])
   const [msg, setMsg] = useState('')
   const [msgType, setMsgType] = useState('success')
   useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(''), msgType === 'success' ? 5000 : 9000); return () => clearTimeout(t) }, [msg, msgType])
@@ -68,13 +70,8 @@ export default function Facturi() {
     const f = e.target.files?.[0]
     e.target.value = ''
     if (!f) return
-    const fd = new FormData(); fd.append('fisier', f)
+    const fd = new FormData(); fd.append('fisier', f); fd.append('drive', copieDrive ? '1' : '0')
     await proceseazaFactura({ method: 'POST', body: fd })
-  }
-
-  async function iaFacturaDinDrive() {
-    if (!lunaActuala) return
-    await proceseazaFactura({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ luna_id: lunaActuala.id }) })
   }
 
   async function proceseazaFactura(cerere) {
@@ -98,8 +95,8 @@ export default function Facturi() {
         valoare_estimata: !!d.valoare_estimata,
       }))
       setFacturaCitita(true)
-      setMsg(`Am citit factura pentru ${luna ? LUNI_NUME[luna.luna] + ' ' + luna.an : 'luna ei'}: ${d.consum_facturat} mc, ${d.valoare_factura} lei. ${j.din_drive ? 'Am luat-o din Drive (' + j.din_drive + '). ' : j.drive_ok ? 'PDF-ul e salvat si in Drive. ' : 'Nu s-a putut salva in Drive (' + (j.drive_error || '') + '). '}Verifica datele si apasa „Salveaza datele facturii”.`)
-      setMsgType(j.drive_ok ? 'success' : 'error')
+      setMsg(`Am citit factura pentru ${luna ? LUNI_NUME[luna.luna] + ' ' + luna.an : 'luna ei'}: ${d.consum_facturat} mc, ${d.valoare_factura} lei. ${j.drive_sarit ? '' : j.drive_ok ? 'PDF-ul e salvat si in Drive. ' : 'Nu s-a putut salva in Drive (' + (j.drive_error || '') + '). '}Verifica datele si apasa „Salveaza datele facturii”.`)
+      setMsgType(j.drive_ok || j.drive_sarit ? 'success' : 'error')
     } catch (err) { setMsg('Eroare: ' + (err.message || err)); setMsgType('error') }
     setCitesc(false)
   }
@@ -243,13 +240,14 @@ export default function Facturi() {
               </span>
               <span style={{flex:1}}>
                 <span style={{display:'block',fontSize:14,color:'var(--t1)'}}>{citesc ? 'Citesc factura...' : 'Încarcă factura PDF de la Compania Apa'}</span>
-                <span style={{display:'block',fontSize:12,color:'var(--text3)'}}>Completez automat valoarea, consumul, indexurile și numărul, aleg singur luna și o salvez în Drive.</span>
+                <span style={{display:'block',fontSize:12,color:'var(--text3)'}}>Alege PDF-ul (din telefon, din Drive sau din Fișiere). Completez automat valoarea, consumul, indexurile și numărul, și aleg singur luna.</span>
               </span>
               <input type="file" accept="application/pdf" onChange={incarcaFacturaPdf} disabled={citesc} style={{display:'none'}} />
             </label>
-            <button onClick={iaFacturaDinDrive} disabled={citesc} style={{width:'100%',marginTop:-6,marginBottom:14,padding:'10px 14px',background:'rgba(255,255,255,0.7)',border:'1px solid var(--t5)',color:'var(--t1)',fontSize:13,cursor:citesc?'wait':'pointer',display:'flex',alignItems:'center',justifyContent:'center',gap:8}}>
-              <Icon name="folder" size={16} />sau ia factura din Drive (folderul {(() => { let a = lunaActuala.an, l = lunaActuala.luna + 1; if (l > 12) { l = 1; a++ } return `${String(l).padStart(2,'0')}.${a}` })()})
-            </button>
+            <label style={{display:'flex',alignItems:'center',gap:8,margin:'-6px 4px 14px',fontSize:12,color:'var(--text2)',cursor:'pointer'}}>
+              <input type="checkbox" checked={copieDrive} onChange={e => { setCopieDrive(e.target.checked); try { localStorage.setItem('copieDrive', e.target.checked ? '1' : '0') } catch {} }} />
+              Salvează și o copie în Drive (debifează dacă ai pus-o deja tu acolo)
+            </label>
 
             {(lunaActuala.factura_pdf_path || lunaActuala.factura_drive_id) && (
               <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:12,fontSize:12}}>

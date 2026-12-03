@@ -18,8 +18,6 @@ function doPost(e) {
     const d = JSON.parse(e.postData.contents)
     if (d.secret !== SECRET) return raspuns({ ok: false, error: 'secret gresit' })
 
-    if (d.actiune === 'cauta_pdf') return raspuns(cautaPdf(d))
-
     let folder
     if (d.radacina_id) {
       folder = DriveApp.getFolderById(d.radacina_id)
@@ -37,20 +35,6 @@ function doPost(e) {
   } catch (err) {
     return raspuns({ ok: false, error: String(err) })
   }
-}
-
-// Cauta cel mai nou PDF din Apa / AAAA / LL.AAAA (fara sa creeze foldere) si il intoarce in base64
-function cautaPdf(d) {
-  const apa = DriveApp.getFolderById(APA_FOLDER_ID)
-  const ani = apa.getFoldersByName(String(d.an_folder))
-  if (!ani.hasNext()) return { ok: false, error: 'nu exista folderul ' + d.an_folder }
-  const luni = ani.next().getFoldersByName(d.folder)
-  if (!luni.hasNext()) return { ok: false, error: 'nu exista folderul ' + d.folder }
-  const it = luni.next().getFilesByType(MimeType.PDF)
-  let cel = null
-  while (it.hasNext()) { const f = it.next(); if (!cel || f.getDateCreated() > cel.getDateCreated()) cel = f }
-  if (!cel) return { ok: false, error: 'nu am gasit niciun PDF in folderul ' + d.folder }
-  return { ok: true, fileId: cel.getId(), nume: cel.getName(), data: Utilities.base64Encode(cel.getBlob().getBytes()) }
 }
 
 function gasesteSauCreeaza(parinte, nume) {
