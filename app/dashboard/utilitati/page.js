@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase'
 import Icon from '@/lib/Icon'
-import { TIPURI, fmtNr, fmtData, intervale, consumPeLuni, termenCitire } from '@/lib/utilitati'
+import { TIPURI, fmtNr, fmtData, intervale, consumPeLuni, termenCitire, aplicatieFurnizor } from '@/lib/utilitati'
 
 const LUNI = ['ian', 'feb', 'mar', 'apr', 'mai', 'iun', 'iul', 'aug', 'sep', 'oct', 'noi', 'dec']
 const azi = () => new Date().toISOString().slice(0, 10)
@@ -249,7 +249,14 @@ export default function Utilitati() {
                         <div style={{ fontSize: 17, color: culoareT }}>{tc.interval} · {tc.text}</div>
                         <div style={{ fontSize: 12, color: 'var(--text3)' }}>{[contor.cod_autocitire && `cod autocitire ${contor.cod_autocitire}`, contor.tel_autocitire && `tel. ${contor.tel_autocitire}`, tc.estimat ? 'estimat: aceeași perioadă ca în ultima factură, luna următoare; se confirmă la factura nouă' : 'din ultima factură'].filter(Boolean).join(' · ')}</div>
                       </div>
-                      {contor.tel_autocitire && <a href={`tel:${contor.tel_autocitire.replace(/\s/g, '')}`} title="Sună pentru autocitire" style={{ width: 38, height: 38, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--btn)', color: '#fff', flexShrink: 0, textDecoration: 'none', fontSize: 16 }}>☎</a>}
+                      {(() => {
+                        const app = aplicatieFurnizor(contor.furnizor)
+                        if (app) {
+                          const ios = typeof navigator !== 'undefined' && /iPhone|iPad|iPod/.test(navigator.userAgent)
+                          return <a href={ios ? app.ios : app.web} target="_blank" rel="noreferrer" title={`Deschide ${app.nume}`} style={{ padding: '9px 14px', borderRadius: 999, background: 'var(--btn)', color: '#fff', flexShrink: 0, textDecoration: 'none', fontSize: 13, whiteSpace: 'nowrap' }}>{app.nume}</a>
+                        }
+                        return contor.tel_autocitire ? <a href={`tel:${contor.tel_autocitire.replace(/\s/g, '')}`} title="Sună pentru autocitire" style={{ width: 38, height: 38, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--btn)', color: '#fff', flexShrink: 0, textDecoration: 'none', fontSize: 16 }}>☎</a> : null
+                      })()}
                     </div>
                   )
                 })()}
