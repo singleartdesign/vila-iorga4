@@ -34,6 +34,7 @@ export default function Facturi() {
   const [driveProgres, setDriveProgres] = useState(null)
   const [msg, setMsg] = useState('')
   const [msgType, setMsgType] = useState('success')
+  useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(''), msgType === 'success' ? 5000 : 9000); return () => clearTimeout(t) }, [msg, msgType])
   const router = useRouter()
   const supabase = createClient()
 
@@ -63,8 +64,11 @@ export default function Facturi() {
 
   async function salveazaFactura() {
     if (!lunaActuala) return
-    const val = parseFloat(form.valoare_factura)
-    const mc = parseFloat(form.consum_facturat)
+    if (lunaActuala.factura_platita_la || lunaActuala.validata) {
+      if (!window.confirm('Luna e deja ' + (lunaActuala.factura_platita_la ? 'inchisa (factura platita)' : 'validata') + '. Daca salvezi, sumele se recalculeaza si pot aparea diferente de un ban fata de ce s-a platit. Continui?')) return
+    }
+    const val = parseFloat(String(form.valoare_factura).replace(',', '.'))
+    const mc = parseFloat(String(form.consum_facturat).replace(',', '.'))
     if (isNaN(val) || val <= 0) { setMsg('Introdu valoarea facturii!'); setMsgType('error'); return }
     if (isNaN(mc) || mc <= 0) { setMsg('Introdu consumul facturat!'); setMsgType('error'); return }
     setSaving(true)
@@ -172,11 +176,11 @@ export default function Facturi() {
       <div style={{padding:'14px',display:'flex',flexDirection:'column',gap:12,maxWidth:700,margin:'0 auto'}}>
 
         {msg && (
-          <div style={{padding:'12px 16px',borderRadius:'var(--r-sm)',fontSize:13,fontWeight:600,
-            background: msgType === 'success' ? 'var(--t7)' : 'var(--err-bg)',
-            color: msgType === 'success' ? 'var(--t1)' : '#b91c1c',
-            border: `1px solid ${msgType === 'success' ? 'var(--t5)' : '#fecaca'}`
-          }}>{msg}</div>
+          <div onClick={() => setMsg('')} style={{position:'fixed',left:14,right:14,bottom:96,zIndex:150,maxWidth:560,margin:'0 auto',padding:'13px 18px',borderRadius:22,fontSize:14,fontWeight:500,cursor:'pointer',
+            background: msgType === 'success' ? 'rgba(11,37,69,0.92)' : 'rgba(185,28,28,0.94)', color:'#fff',
+            boxShadow:'0 12px 32px rgba(11,37,69,0.3)', backdropFilter:'blur(12px)', WebkitBackdropFilter:'blur(12px)',
+            display:'flex', alignItems:'center', gap:10
+          }}><Icon name={msgType === 'success' ? 'ok' : 'alerta'} size={18} /><span style={{flex:1}}>{msg}</span><span style={{opacity:.6,fontSize:12}}>închide</span></div>
         )}
 
         {lunaActuala && (
@@ -359,7 +363,7 @@ export default function Facturi() {
               background:'var(--btn)',
               border:'none',borderRadius:12,color:'#fff',fontSize:14,fontWeight:600,cursor:'pointer'
             }}>
-              {saving ? 'Se salveaza...' : 'Salveaza factura'}
+              {saving ? 'Se salvează...' : lunaActuala?.factura_platita_la ? 'Salvează modificările (luna e închisă)' : 'Salvează factura'}
             </button>
           </div>
         )}
