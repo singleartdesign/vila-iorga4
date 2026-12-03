@@ -136,7 +136,7 @@ export default function Plati() {
               const cs = {
                 platit:{text:'var(--t1)',border:'var(--t2)',bg:'var(--t6)',label:'Platit integral'},
                 partial:{text:'var(--l2)',border:'var(--l4)',bg:'var(--l6)',label:'Platit partial'},
-                neplatit:{text:'#f97316',border:'#fed7aa',bg:'#fff7ed',label:'Neplatit'}
+                neplatit:{text:'#f97316',border:'rgba(251,146,60,0.4)',bg:'rgba(251,146,60,0.13)',label:'Neplatit'}
               }[status]
 
               // Calcul detaliat consum vs pierdere

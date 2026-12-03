@@ -5,8 +5,8 @@ export default function manifest() {
     description: 'Citiri apometre, facturi și plăți pentru Vila Iorga 4',
     start_url: '/dashboard',
     display: 'standalone',
-    background_color: '#efe7df',
-    theme_color: '#1d1c1b',
+    background_color: '#1a100a',
+    theme_color: '#1a100a',
     icons: [
       { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
       { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
