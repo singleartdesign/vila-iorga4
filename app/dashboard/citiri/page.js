@@ -116,7 +116,7 @@ export default function Citiri() {
       if (index_nou < index_vechi) { setMsg('Indexul nou trebuie sa fie mai mare sau egal cu cel vechi!'); return }
     }
 
-    if (!esteAdmin && !poza && !citireExistenta?.poza_path) { setMsg('Adauga si poza apometrului, te rog.'); return }
+    if (!poza && !citireExistenta?.poza_path) { setMsg('Adauga si poza apometrului: citirea se salveaza doar cu poza.'); return }
 
     setSaving(true)
     let poza_path = citireExistenta?.poza_path || null
@@ -366,7 +366,7 @@ export default function Citiri() {
 
             <div style={{marginBottom:12}}>
               <label style={{display:'block',fontSize:12,fontWeight:600,color:'var(--text2)',marginBottom:5}}>
-                Poza apometru {esteAdmin ? '(optional)' : ''}
+                Poza apometru (obligatorie)
                 {getCitire(modal.id)?.poza_path && !poza && <span style={{color:'var(--t1)',fontSize:10,marginLeft:4}}>· exista deja o poza</span>}
               </label>
               <input type="file" accept="image/*" onChange={e => setPoza(e.target.files?.[0] || null)}

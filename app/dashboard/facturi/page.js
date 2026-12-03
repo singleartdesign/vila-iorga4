@@ -366,25 +366,28 @@ export default function Facturi() {
         <div style={{background:'var(--card)',backdropFilter:'blur(20px)',WebkitBackdropFilter:'blur(20px)',borderRadius:'var(--r)',padding:'16px',boxShadow:'var(--shadow)',border:'1px solid var(--border)'}}>
           <div style={{fontFamily:'var(--font-display)',fontSize:14,fontWeight:500,marginBottom:12}}>Istoric facturi</div>
           <div style={{display:'flex',flexDirection:'column',gap:6}}>
-            {luni.map(luna => (
+            {luni.map(luna => {
+              const sel = lunaActuala?.id === luna.id
+              return (
               <div key={luna.id} onClick={() => { selecteaza(luna); window.scrollTo(0,0) }}
                 style={{
-                  display:'flex', alignItems:'center', gap:10, padding:'10px 12px',
-                  background: lunaActuala?.id === luna.id ? 'var(--t7)' : 'var(--bg)',
+                  display:'flex', alignItems:'center', gap:10, padding:'11px 14px',
+                  background: sel ? 'var(--btn)' : 'var(--bg)',
                   borderRadius:'var(--r-sm)', cursor:'pointer',
-                  border: `1px solid ${lunaActuala?.id === luna.id ? 'var(--t4)' : 'transparent'}`
+                  boxShadow: sel ? '0 8px 22px rgba(11,37,69,0.28)' : 'none',
+                  border: `1px solid ${sel ? 'var(--btn)' : 'transparent'}`
                 }}>
                 <div style={{flex:1}}>
-                  <div style={{fontSize:13,fontWeight:500,color:'var(--text)'}}>{LUNI_NUME[luna.luna]} {luna.an}{luna.valoare_estimata ? ' · estimat' : ''}{luna.dif_corina_ron ? ` · dif. ${fmt(luna.dif_corina_ron)} RON` : ''}</div>
-                  <div style={{fontSize:11,color:'var(--text3)'}}>{luna.consum_facturat} mc · {luna.pret_per_mc?.toFixed(2)} RON/mc</div>
+                  <div style={{fontSize:13,fontWeight:500,color: sel ? '#fff' : 'var(--text)'}}>{LUNI_NUME[luna.luna]} {luna.an}{luna.valoare_estimata ? ' · estimat' : ''}{luna.dif_corina_ron ? ` · dif. ${fmt(luna.dif_corina_ron)} RON` : ''}</div>
+                  <div style={{fontSize:11,color: sel ? 'rgba(255,255,255,0.7)' : 'var(--text3)'}}>{luna.consum_facturat} mc · {luna.pret_per_mc?.toFixed(2)} RON/mc</div>
                 </div>
                 <div style={{textAlign:'right'}}>
-                  <div style={{fontSize:13,fontWeight:600,color:'var(--l2)'}}>{luna.valoare_factura?.toFixed(2)} RON</div>
-                  <div style={{fontSize:10,color:'var(--text3)',textTransform:'capitalize'}}>{luna.mod_repartizare}</div>
+                  <div style={{fontSize:13,fontWeight:600,color: sel ? '#fff' : 'var(--l2)'}}>{luna.valoare_factura?.toFixed(2)} RON</div>
+                  <div style={{fontSize:10,color: sel ? 'rgba(255,255,255,0.7)' : 'var(--text3)',textTransform:'capitalize'}}>{sel ? 'selectată' : luna.mod_repartizare}</div>
                 </div>
-                {lunaActuala?.id === luna.id && <span style={{fontSize:12,color:'var(--t1)'}}>✓</span>}
+                {sel && <span style={{width:24,height:24,borderRadius:'50%',background:'var(--t3)',color:'#fff',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0}}><Icon name="check" size={14} stroke={2.2} /></span>}
               </div>
-            ))}
+            )})}
           </div>
         </div>
 
