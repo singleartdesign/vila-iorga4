@@ -65,7 +65,7 @@ export default function Facturi() {
   async function salveazaFactura() {
     if (!lunaActuala) return
     if (lunaActuala.factura_platita_la || lunaActuala.validata) {
-      if (!window.confirm('Luna e deja ' + (lunaActuala.factura_platita_la ? 'inchisa (factura platita)' : 'validata') + '. Daca salvezi, sumele se recalculeaza si pot aparea diferente de un ban fata de ce s-a platit. Continui?')) return
+      if (!window.confirm('Luna e deja ' + (lunaActuala.factura_platita_la ? 'inchisa (factura platita)' : 'validata') + '. Daca salvezi, sumele lunii se recalculeaza. Continui?')) return
     }
     const val = parseFloat(String(form.valoare_factura).replace(',', '.'))
     const mc = parseFloat(String(form.consum_facturat).replace(',', '.'))
