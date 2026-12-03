@@ -46,6 +46,10 @@ export default function Utilitati() {
   }
 
   const contor = contoare.find(c => c.id === selId)
+  useEffect(() => {
+    const z = contor?.tip === 'gaz' ? 'gaz' : contor?.tip === 'electricitate' ? 'electricitate' : 'general'
+    window.dispatchEvent(new CustomEvent('zona', { detail: z }))
+  }, [contor?.tip])
   const citiriC = useMemo(() => citiri.filter(x => x.contor_id === selId), [citiri, selId])
   const facturiC = useMemo(() => facturi.filter(x => x.contor_id === selId), [facturi, selId])
   const iv = useMemo(() => intervale(citiriC), [citiriC])
@@ -266,6 +270,7 @@ export default function Utilitati() {
                                 <div style={{ fontSize: 15 }}>{fmtNr(c.index_valoare, 3)} <span style={{ fontSize: 12, color: 'var(--text3)' }}>{um}</span></div>
                                 <div style={{ fontSize: 12, color: i && i.consum < 0 ? '#b91c1c' : 'var(--text3)' }}>{i ? `${i.consum >= 0 ? '+' : ''}${fmtNr(i.consum, 2)} ${um} în ${i.zile} zile` : 'prima citire'}{c.nota ? ` · ${c.nota}` : ''}</div>
                               </div>
+                              {!c.poza_path && c.drive_file_id && <a href={`https://drive.google.com/file/d/${c.drive_file_id}/view`} target="_blank" rel="noreferrer" title="Poza în Drive" style={{ width: 34, height: 34, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#fff', color: 'var(--t1)' }}><Icon name="poza" size={15} /></a>}
                               {c.poza_path && <button onClick={() => deschideFisier(c.poza_path)} title="Vezi poza" style={{ width: 34, height: 34, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#fff', border: 'none', color: 'var(--t1)', cursor: 'pointer' }}><Icon name="poza" size={15} /></button>}
                               <button onClick={() => deschide('citire', { ...c })} title="Editează" style={{ width: 34, height: 34, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,0.6)', border: 'none', color: 'var(--text2)', cursor: 'pointer' }}><Icon name="creion" size={15} /></button>
                             </div>
@@ -290,8 +295,11 @@ export default function Utilitati() {
                               <div style={{ fontSize: 12, color: f.platita_la ? 'var(--t2)' : '#c2410c' }}>
                                 {f.platita_la ? `plătită ${fmtData(f.platita_la)}` : `neplătită${f.scadenta ? ` · scadentă ${fmtData(f.scadenta)}` : ''}`}{f.drive_file_id ? ' · în Drive' : ''}
                               </div>
+                              {f.total_de_plata != null && Number(f.total_de_plata) !== Number(f.valoare) && <div style={{ fontSize: 12, color: Number(f.total_de_plata) > Number(f.valoare) ? '#c2410c' : 'var(--text3)' }}>total de plată cu sold: {fmtNr(f.total_de_plata)} lei</div>}
+                              {f.nota && <div style={{ fontSize: 11, color: 'var(--text3)', marginTop: 2 }}>{f.nota}</div>}
                             </div>
                             {!f.platita_la && <button onClick={() => marcheazaPlatita(f)} style={{ padding: '7px 12px', background: '#fff', border: 'none', color: 'var(--t1)', fontSize: 12, cursor: 'pointer' }}>Plătită azi</button>}
+                            {!f.fisier_path && f.drive_file_id && <a href={`https://drive.google.com/file/d/${f.drive_file_id}/view`} target="_blank" rel="noreferrer" title="Factura în Drive" style={{ width: 34, height: 34, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#fff', color: 'var(--t1)' }}><Icon name="facturi" size={15} /></a>}
                             {f.fisier_path && <button onClick={() => deschideFisier(f.fisier_path)} title="Vezi factura" style={{ width: 34, height: 34, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#fff', border: 'none', color: 'var(--t1)', cursor: 'pointer' }}><Icon name="facturi" size={15} /></button>}
                             <button onClick={() => deschide('factura', { ...f })} title="Editează" style={{ width: 34, height: 34, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,0.6)', border: 'none', color: 'var(--text2)', cursor: 'pointer' }}><Icon name="creion" size={15} /></button>
                           </div>

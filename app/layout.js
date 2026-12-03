@@ -4,7 +4,7 @@ import FundalApa from './FundalApa'
 export const metadata = {
   title: 'Vila Iorga 4',
   description: 'Administrare consum apa',
-  appleWebApp: { capable: true, title: 'Iorga 4 Apă', statusBarStyle: 'default' },
+  appleWebApp: { capable: true, title: 'Iorga 4', statusBarStyle: 'default' },
 }
 
 export const viewport = { themeColor: '#0b2545' }

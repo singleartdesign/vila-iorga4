@@ -1,7 +1,7 @@
 export default function manifest() {
   return {
-    name: 'Vila Iorga 4 · Apă',
-    short_name: 'Iorga 4 Apă',
+    name: 'Vila Iorga 4',
+    short_name: 'Iorga 4',
     description: 'Citiri apometre, facturi și plăți pentru Vila Iorga 4',
     start_url: '/dashboard',
     display: 'standalone',

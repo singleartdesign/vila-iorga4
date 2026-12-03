@@ -41,8 +41,25 @@ body {
   letter-spacing: -0.005em;
 }
 
+/* zone: culorile se schimba dupa contorul in care esti (apa = albastru, implicit) */
+:root { --nav-bg: rgba(11,37,69,0.86); --fundal-filtru: none; }
+html[data-zona="gaz"] {
+  --t1: #4a1d06; --t2: #e8742a; --t3: #f5a05c; --t4: #fbc99a;
+  --t5: rgba(245,160,92,0.40); --t6: rgba(251,201,154,0.40); --t7: rgba(254,231,208,0.50);
+  --l1: #4a1d06; --l2: #6b3414; --l3: #5a2a0e; --text: #3b1a08; --text2: #6b4a36;
+  --btn: #4a1d06; --nav-bg: rgba(74,29,6,0.86);
+  --fundal-filtru: hue-rotate(-165deg) saturate(1.15);
+}
+html[data-zona="electricitate"] {
+  --t1: #0b3b2a; --t2: #1fa36b; --t3: #4cc38a; --t4: #9be3bf;
+  --t5: rgba(76,195,138,0.40); --t6: rgba(155,227,191,0.40); --t7: rgba(214,245,229,0.50);
+  --l1: #0b3b2a; --l2: #1d5540; --l3: #134a35; --text: #0b2f22; --text2: #3d6153;
+  --btn: #0b3b2a; --nav-bg: rgba(11,59,42,0.86);
+  --fundal-filtru: hue-rotate(-50deg) saturate(1.1);
+}
+
 /* fundalul cu apa (app/FundalApa.js) */
-.fundal-apa { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+.fundal-apa { position: fixed; inset: 0; z-index: -1; pointer-events: none; filter: var(--fundal-filtru, none); transition: filter .6s ease; }
 .fundal-apa svg { display: block; }
 .fa-plutire { animation: plutire 9s ease-in-out infinite alternate; transform-box: fill-box; }
 .fa-plutire-lenta { animation: plutire 14s ease-in-out infinite alternate-reverse; transform-box: fill-box; }
