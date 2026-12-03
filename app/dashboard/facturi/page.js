@@ -32,6 +32,8 @@ export default function Facturi() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [driveProgres, setDriveProgres] = useState(null)
+  const [citesc, setCitesc] = useState(false)
+  const [facturaCitita, setFacturaCitita] = useState(false)
   const [msg, setMsg] = useState('')
   const [msgType, setMsgType] = useState('success')
   useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(''), msgType === 'success' ? 5000 : 9000); return () => clearTimeout(t) }, [msg, msgType])
@@ -60,6 +62,43 @@ export default function Facturi() {
     setForm(formDin(luna))
     const { data: c } = await supabase.from('citiri').select('*, apartamente(numar, proprietar_nume)').eq('luna_id', luna.id)
     setCitiri(c || [])
+  }
+
+  async function incarcaFacturaPdf(e) {
+    const f = e.target.files?.[0]
+    e.target.value = ''
+    if (!f) return
+    setCitesc(true); setMsg('')
+    try {
+      const fd = new FormData(); fd.append('fisier', f)
+      const r = await fetch('/api/factura-apa', { method: 'POST', body: fd })
+      const j = await r.json().catch(() => ({ ok: false, error: 'raspuns invalid' }))
+      if (!j.ok) { setMsg(j.error || 'Nu am putut citi factura.'); setMsgType('error'); setCitesc(false); return }
+      const { data: l } = await supabase.from('luni_facturare').select('*').order('an', { ascending: false }).order('luna', { ascending: false }).limit(60)
+      setLuni(l || [])
+      const luna = (l || []).find(x => x.id === j.luna_id)
+      if (luna) await selecteaza(luna)
+      const d = j.date
+      setForm(fm => ({ ...fm,
+        valoare_factura: d.valoare_factura ?? fm.valoare_factura,
+        consum_facturat: d.consum_facturat ?? fm.consum_facturat,
+        nr_factura: d.nr_factura ?? fm.nr_factura,
+        data_factura: d.data_factura ?? fm.data_factura,
+        index_general_vechi: d.index_general_vechi ?? fm.index_general_vechi,
+        index_general_nou: d.index_general_nou ?? fm.index_general_nou,
+        valoare_estimata: !!d.valoare_estimata,
+      }))
+      setFacturaCitita(true)
+      setMsg(`Am citit factura pentru ${luna ? LUNI_NUME[luna.luna] + ' ' + luna.an : 'luna ei'}: ${d.consum_facturat} mc, ${d.valoare_factura} lei. ${j.drive_ok ? 'PDF-ul e salvat si in Drive. ' : 'Nu s-a putut salva in Drive (' + (j.drive_error || '') + '). '}Verifica datele si apasa „Salveaza datele facturii”.`)
+      setMsgType(j.drive_ok ? 'success' : 'error')
+    } catch (err) { setMsg('Eroare: ' + (err.message || err)); setMsgType('error') }
+    setCitesc(false)
+  }
+
+  async function deschidePdf(cale) {
+    const w = window.open('', '_blank')
+    const { data } = await supabase.storage.from('citiri-poze').createSignedUrl(cale, 600)
+    if (data?.signedUrl && w) w.location.href = data.signedUrl; else if (w) w.close()
   }
 
   async function salveazaFactura() {
@@ -96,7 +135,7 @@ export default function Facturi() {
       if (!exista) await supabase.from('luni_facturare').insert({ ...urm, valoare_factura: 0, consum_facturat: 0, mod_repartizare: form.mod_repartizare, index_general_vechi: numOrNull(form.index_general_nou) })
     }
     if (error) { setMsg('Eroare: ' + error.message); setMsgType('error') }
-    else { setMsg('Factura salvata! Calculele au fost actualizate automat.'); setMsgType('success'); await loadData() }
+    else { setFacturaCitita(false); setMsg('Datele facturii au fost salvate. Sumele de plata au fost recalculate.'); setMsgType('success'); await loadData() }
     setSaving(false)
   }
 
@@ -188,6 +227,31 @@ export default function Facturi() {
             <div style={{fontFamily:'var(--font-display)',fontSize:14,fontWeight:500,marginBottom:14}}>
               Factura {LUNI_NUME[lunaActuala.luna]} {lunaActuala.an}
             </div>
+
+            <label style={{display:'flex',alignItems:'center',gap:12,padding:'14px 16px',marginBottom:14,borderRadius:22,border:'1.5px dashed var(--t3)',background:'var(--t7)',cursor:citesc?'wait':'pointer'}}>
+              <span style={{width:40,height:40,borderRadius:'50%',background:'var(--btn)',color:'#fff',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0}}>
+                {citesc ? <span className="rotire" style={{width:16,height:16,borderRadius:'50%',border:'2px solid rgba(255,255,255,0.4)',borderTopColor:'#fff',display:'inline-block'}} /> : <Icon name="facturi" size={18} />}
+              </span>
+              <span style={{flex:1}}>
+                <span style={{display:'block',fontSize:14,color:'var(--t1)'}}>{citesc ? 'Citesc factura...' : 'Încarcă factura PDF de la Compania Apa'}</span>
+                <span style={{display:'block',fontSize:12,color:'var(--text3)'}}>Completez automat valoarea, consumul, indexurile și numărul, aleg singur luna și o salvez în Drive.</span>
+              </span>
+              <input type="file" accept="application/pdf" onChange={incarcaFacturaPdf} disabled={citesc} style={{display:'none'}} />
+            </label>
+
+            {(lunaActuala.factura_pdf_path || lunaActuala.factura_drive_id) && (
+              <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:12,fontSize:12}}>
+                {lunaActuala.factura_pdf_path && <button onClick={() => deschidePdf(lunaActuala.factura_pdf_path)} style={{padding:'7px 12px',background:'#fff',border:'none',color:'var(--t1)',cursor:'pointer',fontSize:12}}><Icon name="facturi" size={14} style={{display:'inline-block',verticalAlign:'-3px',marginRight:5}} />Vezi factura PDF</button>}
+                {lunaActuala.factura_drive_id && <a href={`https://drive.google.com/file/d/${lunaActuala.factura_drive_id}/view`} target="_blank" rel="noreferrer" style={{padding:'7px 12px',background:'#fff',borderRadius:999,color:'var(--t1)',textDecoration:'none'}}><Icon name="folder" size={14} style={{display:'inline-block',verticalAlign:'-3px',marginRight:5}} />Factura în Drive</a>}
+                {lunaActuala.data_scadenta && <span style={{padding:'7px 0',color:'var(--text3)'}}>scadentă {lunaActuala.data_scadenta.split('-').reverse().join('.')}</span>}
+              </div>
+            )}
+
+            {facturaCitita && (
+              <div style={{padding:'10px 14px',marginBottom:12,borderRadius:16,background:'var(--warn-bg)',color:'#9a3412',fontSize:12}}>
+                Datele de mai jos au fost completate din PDF și <strong>nu sunt încă salvate</strong>. Verifică-le și apasă „Salvează datele facturii”.
+              </div>
+            )}
 
             <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12,marginBottom:12}}>
               <div>
@@ -363,7 +427,7 @@ export default function Facturi() {
               background:'var(--btn)',
               border:'none',borderRadius:12,color:'#fff',fontSize:14,fontWeight:600,cursor:'pointer'
             }}>
-              {saving ? 'Se salvează...' : lunaActuala?.factura_platita_la ? 'Salvează modificările (luna e închisă)' : 'Salvează factura'}
+              {saving ? 'Se salvează...' : lunaActuala?.factura_platita_la ? 'Salvează modificările (luna e închisă)' : 'Salvează datele facturii'}
             </button>
           </div>
         )}
