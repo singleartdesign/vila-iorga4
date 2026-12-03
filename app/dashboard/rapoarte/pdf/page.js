@@ -1,5 +1,5 @@
 'use client'
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import { CULORI_AP, fmt } from '@/lib/verificari'
@@ -17,6 +17,8 @@ export default function Pagina() {
 
 function RaportPdf() {
   const params = useSearchParams()
+  const foaieRef = useRef(null)
+  const [gen, setGen] = useState(false)
   const lunaId = params.get('luna')
   const [date, setDate] = useState(null)
   const [eroare, setEroare] = useState('')
@@ -67,8 +69,42 @@ function RaportPdf() {
   const dataF = luna.data_factura ? luna.data_factura.split('-').reverse().join('.') : null
   const apartamente = [...new Set(ist.map(x => x.apartamente?.numar).filter(Boolean))].sort()
 
+  // PDF real (fisier), nu doar „Printeaza”: pe iPhone deschide meniul de partajare (WhatsApp, Fisiere)
+  async function descarcaPdf() {
+    setGen(true)
+    try {
+      const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import('html2canvas-pro'), import('jspdf')])
+      const el = foaieRef.current
+      const canvas = await html2canvas(el, { scale: 2, backgroundColor: '#ffffff', useCORS: true, windowWidth: 1000,
+        ignoreElements: n => n.classList?.contains('bara') })
+      const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' })
+      const W = 210, H = 297
+      const pxPerMm = canvas.width / W
+      const pagPx = Math.floor(H * pxPerMm)
+      for (let y = 0, i = 0; y < canvas.height; y += pagPx, i++) {
+        const h = Math.min(pagPx, canvas.height - y)
+        if (i > 0 && h < 12 * pxPerMm) break   // rest de cativa mm (marginea foii): fara pagina goala
+        const c = document.createElement('canvas'); c.width = canvas.width; c.height = h
+        const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, h); ctx.drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h)
+        if (i > 0) pdf.addPage()
+        pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, W, h / pxPerMm)
+      }
+      const nume = `Apa Iorga 4 - ${numeLuna}.pdf`
+      const blob = pdf.output('blob')
+      const fisier = new File([blob], nume, { type: 'application/pdf' })
+      if (navigator.canShare && navigator.canShare({ files: [fisier] })) {
+        try { await navigator.share({ files: [fisier], title: nume }); return } catch (e) { if (e?.name === 'AbortError') return }
+      }
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a'); a.href = url; a.download = nume; document.body.appendChild(a); a.click(); a.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 4000)
+    } catch (e) {
+      alert('Nu am putut genera PDF-ul: ' + (e?.message || e))
+    } finally { setGen(false) }
+  }
+
   return (
-    <div className="pagina">
+    <div className="pagina" ref={foaieRef}>
       <style>{`
         @page { size: A4; margin: 0; }
         body { background: #e9edf0; }
@@ -88,8 +124,9 @@ function RaportPdf() {
       `}</style>
 
       <div className="bara">
-        <button onClick={() => window.print()} style={{ background: T1, color: '#fff' }}>⬇ Salveaza ca PDF / Printeaza</button>
-        <a href="/dashboard/rapoarte" style={{ background: 'var(--glass)', color: INK }}>← Inapoi</a>
+        <button onClick={descarcaPdf} disabled={gen} style={{ background: T1, color: '#fff' }}>{gen ? 'Se pregătește PDF-ul…' : '⬇ Descarcă / trimite PDF'}</button>
+        <button onClick={() => window.print()} style={{ background: '#fff', color: INK }}>Printează</button>
+        <button onClick={() => (history.length > 1 ? history.back() : (location.href = "/dashboard/rapoarte"))} style={{ background: "transparent", color: "#fff" }}>← Înapoi</button>
       </div>
 
       <div style={{ background: T1, color: '#fff', padding: '26px 14mm 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>

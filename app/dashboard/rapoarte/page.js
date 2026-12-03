@@ -139,7 +139,7 @@ export default function Rapoarte() {
               </div>
             )}
             <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
-              <a className="btn-cta" href={`/dashboard/rapoarte/pdf?luna=${lunaSelectata.id}`} target="_blank" rel="noreferrer" style={{flex:1,minWidth:140,textAlign:'center',padding:'11px',borderRadius:12,background:'var(--btn)',color:'#fff',fontSize:13,fontWeight:600,textDecoration:'none'}}>Raport PDF pentru grup</a>
+              <a className="btn-cta" href={`/dashboard/rapoarte/pdf?luna=${lunaSelectata.id}`} style={{flex:1,minWidth:140,textAlign:'center',padding:'11px',borderRadius:12,background:'var(--btn)',color:'#fff',fontSize:13,fontWeight:600,textDecoration:'none'}}>Raport PDF pentru grup</a>
               {lunaSelectata.drive_folder_id && (
                 <a href={driveUrl(lunaSelectata.drive_folder_id)} target="_blank" rel="noreferrer" style={{flex:1,minWidth:140,textAlign:'center',padding:'11px',borderRadius:12,background:'var(--l7)',border:'1.5px solid var(--l5)',color:'var(--l1)',fontSize:13,fontWeight:600,textDecoration:'none'}}><Icon name="folder" size={16} style={{display:'inline-block',verticalAlign:'-3px',marginRight:6}} />Poze apometre si aviz</a>
               )}

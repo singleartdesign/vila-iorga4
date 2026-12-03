@@ -367,7 +367,7 @@ export default function Facturi() {
 
             {Number(lunaActuala.consum_facturat) > 0 && (
               <div style={{display:'flex',gap:8,marginBottom:10,flexWrap:'wrap'}}>
-                <a className="btn-cta" href={`/dashboard/rapoarte/pdf?luna=${lunaActuala.id}`} target="_blank" rel="noreferrer" style={{flex:2,minWidth:180,textDecoration:'none',color:'#fff'}}>
+                <a className="btn-cta" href={`/dashboard/rapoarte/pdf?luna=${lunaActuala.id}`} style={{flex:2,minWidth:180,textDecoration:'none',color:'#fff'}}>
                   PDF cu calculul pentru vecini
                 </a>
                 <a href="/dashboard/plati" style={{flex:1,minWidth:120,padding:'12px 14px',borderRadius:999,background:'var(--glass)',border:'1px solid var(--border)',color:'var(--text)',fontSize:13,textAlign:'center',textDecoration:'none',display:'flex',alignItems:'center',justifyContent:'center'}}>
