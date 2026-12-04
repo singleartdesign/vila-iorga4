@@ -17,21 +17,25 @@ export default function Plati() {
   const [suma, setSuma] = useState('')
   const [saving, setSaving] = useState(false)
   const [msg, setMsg] = useState('')
+  const [luniLista, setLuniLista] = useState([])
   const router = useRouter()
   const supabase = createClient()
 
   useEffect(() => { loadData() }, [])
 
-  async function loadData() {
+  async function loadData(lunaId) {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) { router.push('/login'); return }
     const { data: prof } = await supabase.from('profiles').select('*').eq('id', user.id).single()
     setProfile(prof)
-    const { data: luni } = await supabase.from('luni_facturare').select('*').order('an',{ascending:false}).order('luna',{ascending:false}).limit(1)
-    if (luni && luni.length > 0) {
-      setLunaActuala(luni[0])
-      const { data: calc } = await supabase.from('calcule_lunare').select('*, apartamente(numar,proprietar_nume)').eq('luna_id', luni[0].id)
-      const { data: pl } = await supabase.from('plati').select('*, apartamente(numar,proprietar_nume)').eq('luna_id', luni[0].id)
+    const { data: luni } = await supabase.from('luni_facturare').select('*').order('an',{ascending:false}).order('luna',{ascending:false}).limit(8)
+    setLuniLista(luni || [])
+    // implicit: ultima luna cu factura salvata (luna noua, fara factura, nu are inca nimic de platit)
+    const tinta = (luni || []).find(l => String(l.id) === String(lunaId ?? lunaActuala?.id)) || (luni || []).find(l => Number(l.consum_facturat) > 0) || (luni || [])[0]
+    if (tinta) {
+      setLunaActuala(tinta)
+      const { data: calc } = await supabase.from('calcule_lunare').select('*, apartamente(numar,proprietar_nume)').eq('luna_id', tinta.id)
+      const { data: pl } = await supabase.from('plati').select('*, apartamente(numar,proprietar_nume)').eq('luna_id', tinta.id)
       setCalcule(calc || [])
       setPlati(pl || [])
     }
@@ -81,9 +85,9 @@ export default function Plati() {
   }
 
   const lunaNume = lunaActuala ? `${LUNI_NUME[lunaActuala.luna]} ${lunaActuala.an}` : ''
-  const totalCalc = calcule.reduce((s,c) => s+(c.suma_calculata||0), 0)
-  const totalPlatit = plati.reduce((s,p) => s+(p.suma_platita||0), 0)
-  const totalRest = Math.max(0, totalCalc - totalPlatit)
+  const totalCalc = calcule.reduce((s,c) => s + totalDePlata(c), 0)
+  const totalPlatit = plati.reduce((s,p) => s+(Number(p.suma_platita)||0), 0)
+  const totalRest = calcule.reduce((s,c) => s + Math.max(0, totalDePlata(c) - (Number(getPlata(c.apartament_id)?.suma_platita)||0)), 0)
   const pretPerMc = lunaActuala?.pret_per_mc || 0
 
   if (loading) return (
@@ -102,20 +106,32 @@ export default function Plati() {
           <div style={{fontSize:13,color:'var(--text3)'}}>{lunaNume}</div>
         </div>
 
+        <div style={{display:'flex',gap:8,overflowX:'auto',padding:'2px 2px 4px'}}>
+          {luniLista.map(l => {
+            const a = l.id === lunaActuala?.id
+            const fara = !(Number(l.consum_facturat) > 0)
+            return (
+              <button key={l.id} onClick={() => loadData(l.id)} style={{flexShrink:0,padding:'8px 14px',borderRadius:999,border:'1px solid '+(a?'transparent':'var(--border)'),background:a?'var(--btn)':'var(--glass)',color:a?'#fff':'var(--text2)',fontSize:13,cursor:'pointer',opacity:fara&&!a?0.6:1}}>
+                {LUNI_NUME[l.luna]} {l.an}{fara ? ' · fără factură' : ''}
+              </button>
+            )
+          })}
+        </div>
+
         <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:10}}>
           <div style={{background:'var(--card)',backdropFilter:'blur(20px)',WebkitBackdropFilter:'blur(20px)',borderRadius:'var(--r)',padding:'14px',boxShadow:'var(--shadow)',border:'1px solid var(--border)',textAlign:'center'}}>
             <div style={{fontSize:10,color:'var(--text3)',fontWeight:500,textTransform:'uppercase',marginBottom:6}}>Total</div>
-            <div style={{fontSize:18,fontWeight:600,color:'var(--text)',fontFamily:'var(--font-display)'}}>{totalCalc.toFixed(0)}</div>
+            <div style={{fontSize:18,fontWeight:600,color:'var(--text)',fontFamily:'var(--font-display)'}}>{totalCalc.toFixed(2)}</div>
             <div style={{fontSize:10,color:'var(--text3)'}}>RON</div>
           </div>
           <div style={{background:'var(--card)',backdropFilter:'blur(20px)',WebkitBackdropFilter:'blur(20px)',borderRadius:'var(--r)',padding:'14px',boxShadow:'var(--shadow)',border:'1px solid var(--border)',textAlign:'center'}}>
             <div style={{fontSize:10,color:'var(--text3)',fontWeight:500,textTransform:'uppercase',marginBottom:6}}>Colectat</div>
-            <div style={{fontSize:18,fontWeight:600,color:'var(--t1)',fontFamily:'var(--font-display)'}}>{totalPlatit.toFixed(0)}</div>
+            <div style={{fontSize:18,fontWeight:600,color:'var(--t1)',fontFamily:'var(--font-display)'}}>{totalPlatit.toFixed(2)}</div>
             <div style={{fontSize:10,color:'var(--text3)'}}>RON</div>
           </div>
           <div style={{background:'var(--card)',backdropFilter:'blur(20px)',WebkitBackdropFilter:'blur(20px)',borderRadius:'var(--r)',padding:'14px',boxShadow:'var(--shadow)',border:'1px solid var(--border)',textAlign:'center'}}>
             <div style={{fontSize:10,color:'var(--text3)',fontWeight:500,textTransform:'uppercase',marginBottom:6}}>Restant</div>
-            <div style={{fontSize:18,fontWeight:600,color:totalRest>0?'#f97316':'var(--t1)',fontFamily:'var(--font-display)'}}>{totalRest.toFixed(0)}</div>
+            <div style={{fontSize:18,fontWeight:600,color:totalRest>0?'#f97316':'var(--t1)',fontFamily:'var(--font-display)'}}>{totalRest.toFixed(2)}</div>
             <div style={{fontSize:10,color:'var(--text3)'}}>RON</div>
           </div>
         </div>
